@@ -32,7 +32,7 @@ Sizes: people are 1.9 m, realistic monsters 4 to 18 m. In a scene everything is 
 
 ## A scene
 ```python
-new_scene('evening'); place('forest')
+new_scene('evening'); place('forest')      # around a house: lawn()
 a = add('inox', 1.2, -1); a.go((1, 1.2, 2), (45, 1.2, -1)).do('walk', 1, 45).do('scared', 46, 90); a.face('calm').face('shocked', 46); a.hold('katana')
 w = add('werewolf', 1, 5); w.do('idle', 1, 60).do('roar', 61, 90)
 camera((1, (2.6, -4.6, 1.6), (1.2, 0, 1.2)), (45, (2, -4.8, 1.5), (1.2, -1, 1.3)))

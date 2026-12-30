@@ -2,7 +2,7 @@
 
     find('forest')                       list models by name, kind or both: find('monster'), find('sword'), find('walk')
     new_scene('evening')                 empty scene, 1080x1920, 30 fps. Light: day, evening, night, studio
-    place('forest')                      a place, building or town (stays at the middle)
+    place('forest')                      a place, building or town (stays at the middle). lawn() puts a big ground around a house
     a = add('inox', 0, 0, turn=0)        any person, monster, creature, weapon, item. Metres, feet on the ground. turn 0 looks at the camera side (-Y), 180 walks away
     a.do('walk', 1, 45); a.do('scared', 46, 120)     a move from frame to frame, repeats by itself. a.moves() lists what fits
     a.go((1, 0, 6), (45, 0, 0))          walks: (frame, x, y). Looks where it goes (look=False: keeps its turn)
@@ -49,7 +49,7 @@ def _entry(n):
     return e
 
 # ---------- scene ----------
-SKY = {'day': ((.55, .78, 1), (.16, .42, .95), 1.0, (1, .95, .86), 3.6, (52, 0, 35)), 'evening': ((1, .55, .32), (.16, .2, .55), .75, (1, .62, .38), 3.2, (68, 0, 50)), 'night': ((.05, .10, .24), (.010, .022, .085), .9, (.55, .68, 1), 1.5, (48, 0, -35)), 'studio': ((.82, .84, .88), (.62, .66, .74), .8, (1, .98, .95), 2.6, (45, 0, 35))}
+SKY = {'day': ((.55, .78, 1), (.16, .42, .95), .62, (1, .95, .86), 2.5, (52, 0, 35)), 'evening': ((1, .55, .32), (.16, .2, .55), .75, (1, .62, .38), 3.2, (68, 0, 50)), 'night': ((.05, .10, .24), (.010, .022, .085), .9, (.55, .68, 1), 1.5, (48, 0, -35)), 'studio': ((.82, .84, .88), (.62, .66, .74), .6, (1, .98, .95), 2.0, (45, 0, 35))}
 def S(): return bpy.context.scene
 def new_scene(light='day', wide=False, fps=30):
     """removes everything from the open Blender scene. Save the owner's own work first!"""
@@ -142,9 +142,9 @@ class Thing:
         for i, f in enumerate(range(start, end, 4)): s.face(('talk', 'calm', 'shout', 'calm', 'talk', 'talk', 'calm')[i % 7] if m != 'angry' else ('shout', 'angry')[i % 2], f)
         return s.face(m, end)
     def hold(s, name, side='Right', tilt=(90, 0, 0), size=None):
-        e = _entry(name); t = add(name, size=size or min(1, 1.5 / max(e['size']))); b = next(b for b in s.arm.pose.bones if b.name.replace('_', '').lower() in (side.lower() + 'hand', 'hand' + side[0].lower())); bpy.context.view_layer.update(); r = t.root; w = s.arm.matrix_world @ b.matrix
+        e = _entry(name); t = add(name, size=size or min(1, 1.5 / max(e['size']))); b = next(b for b in s.arm.pose.bones if b.name.replace('_', '').lower() in (side.lower() + 'hand', 'hand' + side[0].lower())); s.arm.data.pose_position = 'REST'; bpy.context.view_layer.update(); r = t.root
         r.parent = s.arm; r.parent_type = 'BONE'; r.parent_bone = b.name; bpy.context.view_layer.update(); hand = _hand(s, b); m = s.root.matrix_world.to_quaternion().to_matrix().to_4x4(); from mathutils import Euler, Matrix; k = r.scale.x
-        r.matrix_world = Matrix.Translation(hand) @ m @ Euler([math.radians(x) for x in tilt]).to_matrix().to_4x4() @ Matrix.Scale(k, 4); s.held = t; return t
+        r.matrix_world = Matrix.Translation(hand) @ m @ Euler([math.radians(x) for x in tilt]).to_matrix().to_4x4() @ Matrix.Scale(k, 4); s.arm.data.pose_position = 'POSE'; bpy.context.view_layer.update(); s.held = t; return t
 def _hand(s, b):
     g = [];
     for o in s.objects:
@@ -181,6 +181,10 @@ def add(name, x=0, y=0, turn=0, z=None, size=1):
     if e['id'] == 'inox': _living_face(t)
     print('added', e['id'], f"{(hi[2] - lo[2]) * k:.1f} m high"); return t
 def place(name, x=0, y=0, turn=0): t = add(name, x, y, turn); S()['place'] = t.id; return t
+def lawn(color=(.13, .30, .07), z=-.03):
+    """a big flat ground around a house: grass, or sand (.75, .6, .38), snow (.85, .9, 1), street (.12, .12, .13)"""
+    m = bpy.data.materials.new('Lawn'); m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = 1; n = m.node_tree.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 900; q = m.node_tree.nodes.new('ShaderNodeBump'); q.inputs['Strength'].default_value = .5; m.node_tree.links.new(n.outputs[0], q.inputs['Height']); m.node_tree.links.new(q.outputs[0], b.inputs['Normal'])
+    bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, z)); o = bpy.context.object; o.name = 'Lawn'; o.data.materials.append(m); return o
 
 # ---------- camera, words, sound ----------
 def camera(*keys, lens=35, cut=False):
