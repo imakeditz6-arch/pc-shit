@@ -1,0 +1,69 @@
+GIRL FACES FOR ROBLOX  -  HOW TO USE
+====================================
+
+WHAT IS INSIDE
+  Faces_For_Studio/   one ready face per girl (.rbxm): 35 face pictures + the blink script
+  Images/             the pictures (PNG, 1024 x 1024, see-through background)
+      one folder per girl with her own eye color, and
+      Every_Girl_Needs_These = mouths, brows, blush, tears (same for all girls)
+  Previews/           pictures and the blink video
+
+WHICH GIRL HAS WHICH EYES
+  G01 Star Layers         Cool Green   (MAIN GIRL)
+  G02 Bow Twintails       Ruby Red
+  G03 Cross Clip Waves    Purple
+  G04 Big Bow             Pink
+  G05 Space Buns          Honey Gold
+  G06 Headband Bow        Sky Blue
+  G07 Star Clip Flicks    Silver Lilac
+  G08 Star Long Waves     Deep Blue
+  G09 Curly Pigtails      Warm Brown
+  G10 Side Bow Curtain    Ocean Teal
+
+
+SETUP IN ROBLOX STUDIO
+  1. Open your game. It must be saved to Roblox one time (File > Save to Roblox).
+  2. Window > Asset Manager. Click the import button.
+  3. Import ALL pictures from Images/Every_Girl_Needs_These
+     and ALL pictures from the folder of your girl (for example Images/G01_Cool_Green).
+     DO NOT RENAME THE PICTURES. The face finds them by name.
+     Roblox checks new pictures first, so they can take some minutes to show.
+  4. In the Explorer open your girl and right click her "Head".
+     Choose the option to insert from a file, and pick
+     Faces_For_Studio/G01_Cool_Green_Face.rbxm
+     (Or drag the file into Studio, then drag everything from it into "Head".)
+  5. The face shows on the head. Press Play: she blinks by herself.
+
+  Make sure her old face is gone: if there is another Decal named "face" in the Head, delete it.
+
+
+CHANGE THE FACE
+  Click "FaceControl" inside the Head. Look at the bottom of the Properties window (Attributes):
+    Eyes        Open, Happy, Angry, Sleepy, Heart, Star, Cry, Shock, LookLeft, LookRight, Closed
+    Mouth       Smile, Neutral, Cat, Small, Talk, Open, O, Shout, Grin, Smirk, Sad, Wobble
+    Brows       Normal, Sad, Angry, None
+    Extra       Blush, BigBlush, Tears, Sweat, Shadow     (two at once: Blush,Tears)
+    AutoBlink   on / off
+    BlinkEvery  seconds between two blinks
+    Talking     on = the mouth moves like she is talking
+
+  From your own script:
+    local face = girl.Head.FaceControl
+    face:SetAttribute("Eyes", "Heart")
+    face:SetAttribute("Talking", true)
+
+
+THE BLINK, PICTURE BY PICTURE (for your own animation or video editor, 30 pictures per second)
+  Open > Blink1 > Blink3 > Closed > Closed > Blink4 > Blink3 > Blink2 > Blink1 > Open
+  She closes her eyes fast and opens them softly. This looks the most natural.
+
+  In a video editor put the layers in this order, from bottom to top:
+  Extra_Blush, Brows, Eyes, Mouth, Extra_Tears.
+
+
+GOOD TO KNOW
+  - If a picture does not show: wait until Roblox has accepted it, then open the game again.
+    You can also click the Decal and choose the picture by hand.
+  - The names only work in the game where you imported the pictures.
+    For a new game, import them there again.
+  - The blink script was tested with a test program, not inside Roblox Studio itself.

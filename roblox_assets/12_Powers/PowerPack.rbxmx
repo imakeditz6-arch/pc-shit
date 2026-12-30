@@ -1,0 +1,3098 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<Item class="Folder" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">PowerPack</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Powers</string><ProtectedString name="Source"><![CDATA[-- Powers: all settings are in this one table. Change the numbers as you like.
+--   Damage   hit points for every hit       Hits / Gap  how many hits and the seconds between them
+--   Cooldown seconds until it works again   Range       how far it reaches (0 = around yourself)
+--   Radius   size of the hit area           Wait / Travel  seconds to charge and to fly
+--   Burn, Poison, Bleed, Slow, Stun, Freeze, Shield, Boost = seconds;  Push, Pull, Up = speed;  Heal = hit points for every hit
+
+local Powers = {}
+
+-- true: players can hurt other players.  false: only monsters (NPCs) are hurt
+Powers.HurtPlayers = true
+
+-- the 6 powers that are on the buttons when the game starts
+Powers.Start = { "Fire_Ball", "Lightning_Strike", "Ice_Spikes", "Energy_Beam", "Healing_Light", "Black_Hole" }
+
+-- colour of every group
+Powers.Groups = {
+	Fire = Color3.fromRGB(255, 122, 26),
+	Water = Color3.fromRGB(38, 140, 255),
+	Ice = Color3.fromRGB(130, 220, 255),
+	Thunder = Color3.fromRGB(120, 160, 255),
+	Wind = Color3.fromRGB(170, 240, 220),
+	Earth = Color3.fromRGB(190, 135, 80),
+	Nature = Color3.fromRGB(90, 210, 70),
+	Light = Color3.fromRGB(255, 206, 70),
+	Dark = Color3.fromRGB(140, 70, 230),
+	Energy = Color3.fromRGB(50, 150, 255),
+	Fight = Color3.fromRGB(255, 70, 60),
+	Star = Color3.fromRGB(255, 130, 230),
+	Time = Color3.fromRGB(230, 180, 60),
+	Sound = Color3.fromRGB(255, 100, 190),
+	Love = Color3.fromRGB(255, 90, 150),
+	Spirit = Color3.fromRGB(150, 215, 255),
+}
+
+Powers.List = {
+	{ Name = "Fire_Ball", Title = "Fire Ball", Group = "Fire", Text = "Throws a burning ball that explodes", Damage = 30, Hits = 1, Gap = 0, Cooldown = 3, Range = 110, Radius = 9, Wait = 0.45, Travel = 0.35, Pose = "throw", Burn = 4 },
+	{ Name = "Dragon_Flame", Title = "Dragon Flame", Group = "Fire", Text = "A dragon made of fire flies into the enemy", Damage = 9, Hits = 5, Gap = 0.18, Cooldown = 9, Range = 110, Radius = 9, Wait = 0.55, Travel = 0.55, Pose = "push", Burn = 5 },
+	{ Name = "Flame_Tornado", Title = "Flame Tornado", Group = "Fire", Text = "A spinning tower of fire burns the enemy", Damage = 6, Hits = 9, Gap = 0.25, Cooldown = 11, Range = 100, Radius = 10, Wait = 0.55, Travel = 0.2, Pose = "raise", Burn = 4, Up = 22 },
+	{ Name = "Meteor_Strike", Title = "Meteor Strike", Group = "Fire", Text = "Calls a burning rock from the sky", Damage = 60, Hits = 1, Gap = 0, Cooldown = 14, Range = 130, Radius = 16, Wait = 0.55, Travel = 0.75, Pose = "raise", Burn = 5, Push = 60 },
+	{ Name = "Phoenix_Strike", Title = "Phoenix Strike", Group = "Fire", Text = "A golden fire bird cuts through the enemy", Damage = 45, Hits = 1, Gap = 0, Cooldown = 11, Range = 120, Radius = 11, Wait = 0.55, Travel = 0.55, Pose = "throw", Burn = 5, Push = 35 },
+	{ Name = "Lava_Eruption", Title = "Lava Eruption", Group = "Fire", Text = "The ground breaks open and lava shoots up", Damage = 11, Hits = 5, Gap = 0.22, Cooldown = 12, Range = 90, Radius = 11, Wait = 0.5, Travel = 0.3, Pose = "slam", Burn = 5, Up = 30 },
+	{ Name = "Water_Wave", Title = "Water Wave", Group = "Water", Text = "A huge wave crashes over the enemy", Damage = 35, Hits = 1, Gap = 0, Cooldown = 8, Range = 90, Radius = 13, Wait = 0.55, Travel = 0.6, Pose = "push", Push = 75 },
+	{ Name = "Water_Prison", Title = "Water Prison", Group = "Water", Text = "Locks the enemy in a ball of water", Damage = 5, Hits = 8, Gap = 0.35, Cooldown = 13, Range = 100, Radius = 6, Wait = 0.5, Travel = 0.35, Pose = "cross", Stun = 3 },
+	{ Name = "Bubble_Storm", Title = "Bubble Storm", Group = "Water", Text = "Shiny bubbles that pop with a bang", Damage = 7, Hits = 7, Gap = 0.18, Cooldown = 7, Range = 100, Radius = 9, Wait = 0.45, Travel = 0.45, Pose = "push", Slow = 2 },
+	{ Name = "Ice_Spikes", Title = "Ice Spikes", Group = "Ice", Text = "Sharp ice shoots out of the ground", Damage = 38, Hits = 1, Gap = 0, Cooldown = 8, Range = 80, Radius = 10, Wait = 0.5, Travel = 0.35, Pose = "slam", Slow = 3, Up = 35 },
+	{ Name = "Ice_Beam", Title = "Ice Beam", Group = "Ice", Text = "A freezing ray that turns the enemy to ice", Damage = 7, Hits = 7, Gap = 0.16, Cooldown = 10, Range = 120, Radius = 5, Wait = 0.55, Travel = 0.1, Pose = "push", Freeze = 2.5 },
+	{ Name = "Blizzard", Title = "Blizzard", Group = "Ice", Text = "A freezing storm with flying ice", Damage = 5, Hits = 11, Gap = 0.3, Cooldown = 14, Range = 100, Radius = 15, Wait = 0.55, Travel = 0.2, Pose = "raise", Slow = 4 },
+	{ Name = "Lightning_Strike", Title = "Lightning Strike", Group = "Thunder", Text = "A giant bolt hits from the sky", Damage = 50, Hits = 1, Gap = 0, Cooldown = 9, Range = 130, Radius = 9, Wait = 0.55, Travel = 0.1, Pose = "raise", Stun = 1.2 },
+	{ Name = "Chain_Lightning", Title = "Chain Lightning", Group = "Thunder", Text = "Lightning that jumps around the enemy", Damage = 14, Hits = 3, Gap = 0.14, Cooldown = 8, Range = 100, Radius = 16, Wait = 0.45, Travel = 0.08, Pose = "push", Stun = 0.8 },
+	{ Name = "Thunder_Spear", Title = "Thunder Spear", Group = "Thunder", Text = "Throws a spear made of lightning", Damage = 42, Hits = 1, Gap = 0, Cooldown = 7, Range = 140, Radius = 7, Wait = 0.5, Travel = 0.25, Pose = "throw", Stun = 1 },
+	{ Name = "Wind_Slash", Title = "Wind Slash", Group = "Wind", Text = "Three flying cuts of sharp wind", Damage = 15, Hits = 3, Gap = 0.3, Cooldown = 6, Range = 100, Radius = 7, Wait = 0.4, Travel = 0.3, Pose = "slash", Push = 22 },
+	{ Name = "Tornado", Title = "Tornado", Group = "Wind", Text = "A wild tornado that pulls everything up", Damage = 5, Hits = 10, Gap = 0.28, Cooldown = 12, Range = 100, Radius = 12, Wait = 0.55, Travel = 0.3, Pose = "raise", Up = 26, Pull = 18 },
+	{ Name = "Earth_Spikes", Title = "Earth Spikes", Group = "Earth", Text = "Stone spikes run through the ground", Damage = 38, Hits = 1, Gap = 0, Cooldown = 8, Range = 85, Radius = 10, Wait = 0.5, Travel = 0.4, Pose = "slam", Up = 45 },
+	{ Name = "Rock_Throw", Title = "Rock Throw", Group = "Earth", Text = "Big stones rise and fly at the enemy", Damage = 14, Hits = 4, Gap = 0.16, Cooldown = 7, Range = 110, Radius = 8, Wait = 0.65, Travel = 0.4, Pose = "throw", Push = 25 },
+	{ Name = "Earthquake", Title = "Earthquake", Group = "Earth", Text = "The ground breaks and jumps", Damage = 9, Hits = 6, Gap = 0.25, Cooldown = 13, Range = 60, Radius = 26, Wait = 0.5, Travel = 0.1, Pose = "slam", Slow = 2, Up = 18 },
+	{ Name = "Leaf_Storm", Title = "Leaf Storm", Group = "Nature", Text = "Hundreds of sharp leaves", Damage = 5, Hits = 10, Gap = 0.13, Cooldown = 7, Range = 100, Radius = 8, Wait = 0.45, Travel = 0.35, Pose = "push" },
+	{ Name = "Vine_Trap", Title = "Vine Trap", Group = "Nature", Text = "Strong vines hold the enemy", Damage = 6, Hits = 6, Gap = 0.4, Cooldown = 12, Range = 95, Radius = 8, Wait = 0.5, Travel = 0.35, Pose = "slam", Stun = 2.6 },
+	{ Name = "Healing_Light", Title = "Healing Light", Group = "Light", Text = "Heals you and your friends", Damage = 0, Hits = 5, Gap = 0.4, Cooldown = 16, Range = 0, Radius = 18, Wait = 0.5, Travel = 0.1, Pose = "raise", Heal = 12 },
+	{ Name = "Holy_Pillar", Title = "Holy Pillar", Group = "Light", Text = "A tower of holy light falls down", Damage = 48, Hits = 1, Gap = 0, Cooldown = 10, Range = 120, Radius = 9, Wait = 0.55, Travel = 0.3, Pose = "raise", Stun = 0.6 },
+	{ Name = "Light_Arrows", Title = "Light Arrows", Group = "Light", Text = "A rain of golden arrows", Damage = 6, Hits = 10, Gap = 0.1, Cooldown = 9, Range = 120, Radius = 12, Wait = 0.55, Travel = 0.4, Pose = "raise" },
+	{ Name = "Magic_Shield", Title = "Magic Shield", Group = "Light", Text = "A strong wall that stops every attack", Damage = 0, Hits = 1, Gap = 0, Cooldown = 18, Range = 0, Radius = 0, Wait = 0.35, Travel = 0.1, Pose = "cross", Shield = 6 },
+	{ Name = "Shadow_Ball", Title = "Shadow Ball", Group = "Dark", Text = "A dark ball that eats the light", Damage = 36, Hits = 1, Gap = 0, Cooldown = 6, Range = 110, Radius = 9, Wait = 0.5, Travel = 0.45, Pose = "throw", Slow = 2.5 },
+	{ Name = "Black_Hole", Title = "Black Hole", Group = "Dark", Text = "Pulls everything in, then explodes", Damage = 5, Hits = 9, Gap = 0.25, Cooldown = 16, Range = 100, Radius = 18, Wait = 0.55, Travel = 0.3, Pose = "push", Pull = 38 },
+	{ Name = "Shadow_Claws", Title = "Shadow Claws", Group = "Dark", Text = "Huge claws rip the enemy", Damage = 15, Hits = 3, Gap = 0.3, Cooldown = 6, Range = 60, Radius = 8, Wait = 0.4, Travel = 0.1, Pose = "slash", Bleed = 4 },
+	{ Name = "Poison_Cloud", Title = "Poison Cloud", Group = "Dark", Text = "Green poison gas with bubbles", Damage = 5, Hits = 10, Gap = 0.4, Cooldown = 12, Range = 95, Radius = 12, Wait = 0.45, Travel = 0.35, Pose = "throw", Poison = 5 },
+	{ Name = "Energy_Beam", Title = "Energy Beam", Group = "Energy", Text = "The biggest blue ray of all", Damage = 9, Hits = 9, Gap = 0.14, Cooldown = 13, Range = 150, Radius = 7, Wait = 0.8, Travel = 0.1, Pose = "kame", Push = 14 },
+	{ Name = "Power_Aura", Title = "Power Aura", Group = "Energy", Text = "Makes you stronger and faster", Damage = 0, Hits = 1, Gap = 0, Cooldown = 22, Range = 0, Radius = 0, Wait = 0.6, Travel = 0.1, Pose = "aura", Boost = 9 },
+	{ Name = "Mega_Punch", Title = "Mega Punch", Group = "Fight", Text = "Runs in and hits like a train", Damage = 50, Hits = 1, Gap = 0, Cooldown = 7, Range = 45, Radius = 8, Wait = 0.35, Travel = 0.2, Pose = "dash", Push = 95 },
+	{ Name = "Sword_Dance", Title = "Sword Dance", Group = "Fight", Text = "Seven fast cuts and a big cross", Damage = 7, Hits = 7, Gap = 0.12, Cooldown = 8, Range = 40, Radius = 9, Wait = 0.3, Travel = 0.12, Pose = "slash" },
+	{ Name = "Sword_Rain", Title = "Sword Rain", Group = "Fight", Text = "Golden gates open and swords fly out", Damage = 7, Hits = 9, Gap = 0.13, Cooldown = 12, Range = 110, Radius = 12, Wait = 0.5, Travel = 0.35, Pose = "raise" },
+	{ Name = "Star_Shower", Title = "Star Shower", Group = "Star", Text = "Shooting stars fall from space", Damage = 7, Hits = 9, Gap = 0.16, Cooldown = 12, Range = 120, Radius = 14, Wait = 0.55, Travel = 0.4, Pose = "raise" },
+	{ Name = "Time_Stop", Title = "Time Stop", Group = "Time", Text = "Freezes the time around the enemy", Damage = 24, Hits = 1, Gap = 0, Cooldown = 20, Range = 90, Radius = 14, Wait = 0.55, Travel = 0.1, Pose = "cross", Freeze = 3.5 },
+	{ Name = "Portal_Strike", Title = "Portal Strike", Group = "Time", Text = "Attacks out of a magic door", Damage = 18, Hits = 3, Gap = 0.32, Cooldown = 10, Range = 90, Radius = 8, Wait = 0.35, Travel = 0.1, Pose = "dash" },
+	{ Name = "Sound_Wave", Title = "Sound Wave", Group = "Sound", Text = "A shout so loud that the air shakes", Damage = 8, Hits = 5, Gap = 0.16, Cooldown = 8, Range = 50, Radius = 13, Wait = 0.45, Travel = 0.1, Pose = "shout", Push = 30, Stun = 0.5 },
+	{ Name = "Love_Beam", Title = "Love Beam", Group = "Love", Text = "Hearts that make every monster kind", Damage = 5, Hits = 7, Gap = 0.16, Cooldown = 9, Range = 110, Radius = 6, Wait = 0.5, Travel = 0.1, Pose = "push", Slow = 3 },
+	{ Name = "Rainbow_Blast", Title = "Rainbow Blast", Group = "Star", Text = "Every colour in one attack", Damage = 10, Hits = 8, Gap = 0.14, Cooldown = 14, Range = 140, Radius = 8, Wait = 0.75, Travel = 0.1, Pose = "kame", Push = 16 },
+	{ Name = "Wolf_Spirits", Title = "Wolf Spirits", Group = "Spirit", Text = "Four ghost wolves run at the enemy", Damage = 12, Hits = 4, Gap = 0.16, Cooldown = 10, Range = 90, Radius = 9, Wait = 0.5, Travel = 0.6, Pose = "throw", Bleed = 3 },
+	{ Name = "Fire_Explosion", Title = "Fire Explosion", Group = "Fire", Text = "Fire bursts out of the ground, again and again", Damage = 14, Hits = 4, Gap = 0.17, Cooldown = 12, Range = 95, Radius = 14, Wait = 0.5, Travel = 0.15, Pose = "slam", Burn = 5, Up = 26 },
+	{ Name = "Ice_Ground_Freeze", Title = "Ice Ground Freeze", Group = "Ice", Text = "The whole ground freezes and holds the enemy", Damage = 12, Hits = 3, Gap = 0.3, Cooldown = 15, Range = 60, Radius = 24, Wait = 0.5, Travel = 0.2, Pose = "slam", Freeze = 3 },
+	{ Name = "Shadow_Teleport", Title = "Shadow Teleport", Group = "Dark", Text = "Melts into the shadow and strikes from behind", Damage = 18, Hits = 3, Gap = 0.24, Cooldown = 11, Range = 90, Radius = 8, Wait = 0.5, Travel = 0.35, Pose = "tele", Slow = 2 },
+	{ Name = "Ultimate_Awakening", Title = "Ultimate Awakening", Group = "Energy", Text = "All the power inside wakes up", Damage = 35, Hits = 1, Gap = 0, Cooldown = 45, Range = 0, Radius = 24, Wait = 1.35, Travel = 0.1, Pose = "awake", Boost = 15, Push = 80 },
+}
+
+Powers.ByName = {}
+for _, power in Powers.List do
+	Powers.ByName[power.Name] = power
+end
+
+return Powers
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Effects</string><ProtectedString name="Source"><![CDATA[-- Effects: everything you see. It runs on every player's own device, so the server stays fast
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Powers = require(script.Parent:WaitForChild("Powers"))
+local Effects = {}
+
+-- Put your own uploaded pictures here (see HOW_TO_USE.txt). Empty = the pictures that are already inside Roblox.
+-- Example:  fire = "rbxassetid://1234567890",
+Effects.Flipbooks = {
+	fire = "",
+	smoke = "",
+	boom = "",
+	water = "",
+	ice = "",
+	volt = "",
+	magic = "",
+	dark = "",
+	poison = "",
+	leaf = "",
+	heart = "",
+	star = "",
+}
+
+-- Put your own uploaded sounds here (the sound files are in the pack). Empty = no sound
+Effects.Sounds = {
+	Fire = "",
+	Water = "",
+	Ice = "",
+	Thunder = "",
+	Wind = "",
+	Earth = "",
+	Nature = "",
+	Light = "",
+	Dark = "",
+	Energy = "",
+	Fight = "",
+	Star = "",
+	Time = "",
+	Sound = "",
+	Love = "",
+	Spirit = "",
+}
+
+local BUILT_IN = {
+	fire = "rbxasset://textures/particles/fire_main.dds",
+	smoke = "rbxasset://textures/particles/smoke_main.dds",
+	boom = "rbxasset://textures/particles/explosion01_core_main.dds",
+	ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
+	spark = "rbxasset://textures/particles/fire_sparks_main.dds",
+	glow = "rbxasset://textures/particles/forcefield_glow_main.dds",
+	swirl = "rbxasset://textures/particles/forcefield_vortex_main.dds",
+	shine = "rbxasset://textures/particles/sparkles_main.dds",
+	implode = "rbxasset://textures/particles/explosion01_implosion_main.dds",
+	water = "rbxasset://textures/particles/smoke_main.dds",
+	ice = "rbxasset://textures/particles/sparkles_main.dds",
+	volt = "rbxasset://textures/particles/fire_sparks_main.dds",
+	magic = "rbxasset://textures/particles/forcefield_vortex_main.dds",
+	dark = "rbxasset://textures/particles/smoke_main.dds",
+	poison = "rbxasset://textures/particles/smoke_main.dds",
+	leaf = "rbxasset://textures/particles/sparkles_main.dds",
+	heart = "rbxasset://textures/particles/sparkles_main.dds",
+	star = "rbxasset://textures/particles/sparkles_main.dds",
+}
+
+local rgb = Color3.fromRGB
+-- hot = the middle, mid = the main colour, low = the end
+local THEMES = {
+	fire = { hot = rgb(255, 236, 170), mid = rgb(255, 130, 26), low = rgb(196, 30, 6), pic = "fire" },
+	lava = { hot = rgb(255, 214, 120), mid = rgb(255, 84, 10), low = rgb(130, 14, 4), pic = "fire" },
+	gold = { hot = rgb(255, 250, 214), mid = rgb(255, 202, 64), low = rgb(226, 120, 10), pic = "shine" },
+	water = { hot = rgb(226, 248, 255), mid = rgb(64, 170, 255), low = rgb(10, 70, 196), pic = "water" },
+	ice = { hot = rgb(244, 253, 255), mid = rgb(150, 226, 255), low = rgb(56, 140, 236), pic = "ice" },
+	volt = { hot = rgb(244, 248, 255), mid = rgb(126, 170, 255), low = rgb(64, 60, 236), pic = "volt" },
+	wind = { hot = rgb(246, 255, 252), mid = rgb(178, 244, 224), low = rgb(80, 180, 170), pic = "smoke" },
+	earth = { hot = rgb(236, 208, 160), mid = rgb(176, 128, 80), low = rgb(96, 66, 40), pic = "smoke" },
+	leaf = { hot = rgb(236, 255, 170), mid = rgb(110, 220, 70), low = rgb(20, 130, 50), pic = "leaf" },
+	blue = { hot = rgb(236, 250, 255), mid = rgb(60, 160, 255), low = rgb(20, 60, 240), pic = "glow" },
+	dark = { hot = rgb(222, 170, 255), mid = rgb(140, 50, 236), low = rgb(40, 6, 90), pic = "dark" },
+	blood = { hot = rgb(255, 180, 170), mid = rgb(236, 30, 46), low = rgb(90, 0, 24), pic = "dark" },
+	toxic = { hot = rgb(232, 255, 150), mid = rgb(130, 220, 40), low = rgb(40, 120, 30), pic = "poison" },
+	pink = { hot = rgb(255, 232, 246), mid = rgb(255, 104, 184), low = rgb(214, 30, 130), pic = "heart" },
+	star = { hot = rgb(255, 250, 236), mid = rgb(255, 150, 240), low = rgb(110, 90, 255), pic = "star" },
+	stone = { hot = rgb(150, 144, 136), mid = rgb(112, 106, 100), low = rgb(70, 66, 64), pic = "smoke" },
+}
+local RAINBOW = { rgb(255, 70, 70), rgb(255, 160, 40), rgb(255, 236, 70), rgb(80, 226, 90), rgb(60, 190, 255), rgb(90, 90, 255), rgb(200, 80, 255) }
+
+local UP = Vector3.new(0, 1, 0)
+local random = Random.new()
+
+local function rand(a, b)
+	return random:NextNumber(a, b)
+end
+
+local function randomUnit()
+	return random:NextUnitVector()
+end
+
+----------------------------------------------------------------- small building blocks
+
+local folder
+local function home()
+	if not folder or not folder.Parent then
+		folder = workspace:FindFirstChild("PowerEffects")
+		if not folder then
+			folder = Instance.new("Folder")
+			folder.Name = "PowerEffects"
+			folder.Parent = workspace
+		end
+	end
+	return folder
+end
+Effects.Home = home
+
+local function newPart(size, cframe, color, material, transparency, life)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Material = material or Enum.Material.Neon
+	part.Color = color
+	part.Transparency = transparency or 0
+	part.Size = size
+	part.CFrame = cframe
+	part.Parent = home()
+	Debris:AddItem(part, life or 6)
+	return part
+end
+
+local function newBall(position, size, color, material, transparency, life)
+	local ball = newPart(Vector3.one * size, CFrame.new(position), color, material, transparency, life)
+	ball.Shape = Enum.PartType.Ball
+	return ball
+end
+
+-- an invisible point that holds particles and lights
+local function newPoint(position, life)
+	local part = newPart(Vector3.one * 0.2, CFrame.new(position), rgb(255, 255, 255), Enum.Material.SmoothPlastic, 1, life)
+	part.Name = "Point"
+	return part
+end
+
+local function tween(object, seconds, goal, style, direction)
+	local t = TweenService:Create(object, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out), goal)
+	t:Play()
+	return t
+end
+
+-- calls step(0..1, seconds) every frame, then finish()
+local function animate(seconds, step, finish)
+	local start = os.clock()
+	local connection
+	connection = RunService.Heartbeat:Connect(function(delta)
+		local x = math.clamp((os.clock() - start) / seconds, 0, 1)
+		step(x, delta)
+		if x >= 1 then
+			connection:Disconnect()
+			if finish then
+				finish()
+			end
+		end
+	end)
+end
+
+local function seq(...)
+	local values = { ... }
+	local points = {}
+	for i, value in values do
+		points[i] = NumberSequenceKeypoint.new((i - 1) / (#values - 1), value)
+	end
+	return NumberSequence.new(points)
+end
+
+local function colors(a, b, c)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, a),
+		ColorSequenceKeypoint.new(0.45, b),
+		ColorSequenceKeypoint.new(1, c),
+	})
+end
+
+--[[ particles. o = {
+	pic, theme or color, size = {..}, alpha = {..}, life = {a, b}, rate, speed = {a, b}, spread, drag, pull (Vector3),
+	spin, glow (0..1), bright, flat, lock, stretch, count (one burst instead of a stream) } ]]
+local function particles(parent, o)
+	local e = Instance.new("ParticleEmitter")
+	local theme = o.theme or THEMES.fire
+	local pic = o.pic or theme.pic
+	local own = Effects.Flipbooks[pic]
+	if own and own ~= "" then
+		e.Texture = own
+		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8
+		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	else
+		e.Texture = BUILT_IN[pic] or BUILT_IN.glow
+	end
+	e.Color = o.color or colors(theme.hot, theme.mid, theme.low)
+	e.Size = seq(table.unpack(o.size or { 1, 0 }))
+	e.Transparency = seq(table.unpack(o.alpha or { 0.1, 0.3, 1 }))
+	local life = o.life or { 0.4, 0.8 }
+	e.Lifetime = NumberRange.new(life[1], life[2])
+	local speed = o.speed or { 0, 0 }
+	e.Speed = NumberRange.new(speed[1], speed[2])
+	local spread = o.spread or 180
+	e.SpreadAngle = Vector2.new(spread, spread)
+	e.Drag = o.drag or 0
+	e.Acceleration = o.pull or Vector3.zero
+	e.Rotation = NumberRange.new(0, 360)
+	local spin = o.spin or 60
+	e.RotSpeed = NumberRange.new(-spin, spin)
+	e.LightEmission = o.glow or 1
+	e.LightInfluence = if (o.glow or 1) > 0.3 then 0 else 0.7
+	e.Brightness = o.bright or 2
+	e.LockedToPart = o.lock or false
+	if o.flat then
+		e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+	elseif o.stretch then
+		e.Orientation = Enum.ParticleOrientation.VelocityParallel
+		e.Squash = seq(o.stretch, o.stretch)
+		e.Rotation = NumberRange.new(0)
+		e.RotSpeed = NumberRange.new(0)
+	end
+	e.EmissionDirection = o.face or Enum.NormalId.Top
+	e.Rate = o.rate or 0
+	e.Enabled = (o.rate or 0) > 0
+	e.Parent = parent
+	if o.count then
+		-- wait one frame, so that Roblox knows the new emitter
+		task.defer(function()
+			if e.Parent then
+				e:Emit(o.count)
+			end
+		end)
+	end
+	return e
+end
+
+local function burst(position, o)
+	local life = (o.life or { 0.4, 0.8 })[2]
+	local point = newPoint(position, life + 0.5)
+	return particles(point, o), point
+end
+
+local function stop(part, seconds)
+	for _, child in part:GetDescendants() do
+		if child:IsA("ParticleEmitter") then
+			child.Enabled = false
+		elseif child:IsA("Light") then
+			tween(child, 0.3, { Brightness = 0 })
+		end
+	end
+	Debris:AddItem(part, seconds or 1.5)
+end
+
+local function light(parent, color, range, power, seconds)
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = range
+	l.Brightness = power
+	l.Shadows = false
+	l.Parent = parent
+	if seconds then
+		tween(l, seconds, { Brightness = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+	return l
+end
+
+local function sound(position, group, speed)
+	local id = Effects.Sounds[group]
+	if not id or id == "" then
+		return
+	end
+	local point = newPoint(position, 6)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = 0.8
+	s.PlaybackSpeed = speed or rand(0.94, 1.06)
+	s.RollOffMaxDistance = 220
+	s.Parent = point
+	s:Play()
+end
+
+-- the camera shakes when something big happens close to you
+local shaking = 0
+local function shake(position, power)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local distance = (camera.CFrame.Position - position).Magnitude
+	power *= math.clamp(1 - distance / 160, 0, 1)
+	if power < 0.03 then
+		return
+	end
+	local mine = shaking + 1
+	shaking = mine
+	animate(0.45, function(x)
+		local player = Players.LocalPlayer
+		local character = player and player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and shaking == mine then
+			local k = power * (1 - x) ^ 2
+			humanoid.CameraOffset = if x >= 1 then Vector3.zero else Vector3.new(rand(-k, k), rand(-k, k), rand(-k, k))
+		end
+	end)
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function groundAt(position)
+	local ignore = { home() }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	rayParams.FilterDescendantsInstances = ignore
+	local result = workspace:Raycast(position + UP * 6, UP * -60, rayParams)
+	while result and result.Instance:FindFirstAncestorOfClass("Model") and result.Instance:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid") do
+		table.insert(ignore, result.Instance:FindFirstAncestorOfClass("Model"))
+		rayParams.FilterDescendantsInstances = ignore
+		result = workspace:Raycast(position + UP * 6, UP * -60, rayParams)
+	end
+	return if result then result.Position else position - UP * 3
+end
+
+-- a ring of light that grows on the ground
+local function ring(position, theme, from, to, seconds, thick)
+	local n = 28
+	local parts = {}
+	for i = 1, n do
+		parts[i] = newPart(Vector3.one * 0.1, CFrame.new(position), theme.mid, Enum.Material.Neon, 0.1, seconds + 0.3)
+	end
+	animate(seconds, function(x)
+		local e = 1 - (1 - x) ^ 3
+		local r = from + (to - from) * e
+		local w = (thick or 0.5) * (1 - x * 0.7)
+		for i, part in parts do
+			local a = i / n * math.pi * 2
+			part.Size = Vector3.new(r * math.pi * 2 / n * 1.04, w * 0.5, w)
+			part.CFrame = CFrame.new(position) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.12, r)
+			part.Color = theme.hot:Lerp(theme.low, x)
+			part.Transparency = 0.1 + 0.9 * x ^ 2
+		end
+	end, function()
+		for _, part in parts do
+			part:Destroy()
+		end
+	end)
+end
+
+-- a see-through ball that grows
+local function dome(position, theme, size, seconds, material)
+	local ball = newBall(position, 0.5, theme.mid, material or Enum.Material.ForceField, 0, seconds + 0.2)
+	tween(ball, seconds, { Size = Vector3.one * size, Transparency = 1 }, Enum.EasingStyle.Quart)
+	return ball
+end
+
+local function flash(position, theme, size, seconds)
+	local ball = newBall(position, size * 0.3, theme.hot, Enum.Material.Neon, 0, seconds + 0.2)
+	light(ball, theme.mid, math.min(60, size * 4), 8, seconds)
+	tween(ball, seconds, { Size = Vector3.one * size, Transparency = 1, Color = theme.mid }, Enum.EasingStyle.Quart)
+	return ball
+end
+
+-- stones, ice pieces ... that fly away and fall down
+local function debris(position, theme, count, size, speed, material)
+	local list = {}
+	for i = 1, count do
+		local s = size * rand(0.5, 1.4)
+		local part = newPart(Vector3.new(s, s * rand(0.6, 1), s * rand(0.6, 1)), CFrame.new(position), theme.mid:Lerp(theme.low, rand(0, 0.8)), material or Enum.Material.Slate, 0, 2)
+		local v = randomUnit() * speed * rand(0.4, 1)
+		list[i] = { part = part, v = Vector3.new(v.X, math.abs(v.Y) * 1.3 + speed * 0.4, v.Z), r = randomUnit() * rand(3, 12), p = position, a = Vector3.zero }
+	end
+	animate(1.3, function(x, dt)
+		for _, d in list do
+			d.v -= UP * 70 * dt
+			d.p += d.v * dt
+			if d.p.Y < position.Y - 2.5 and d.v.Y < 0 then
+				d.v = Vector3.new(d.v.X * 0.5, -d.v.Y * 0.3, d.v.Z * 0.5)
+				d.r *= 0.5
+			end
+			d.a += d.r * dt
+			d.part.CFrame = CFrame.new(d.p) * CFrame.Angles(d.a.X, d.a.Y, d.a.Z)
+			d.part.Transparency = math.clamp((x - 0.7) / 0.3, 0, 1)
+		end
+	end, function()
+		for _, d in list do
+			d.part:Destroy()
+		end
+	end)
+end
+
+-- the big explosion
+local function boom(position, theme, size, o)
+	o = o or {}
+	flash(position, theme, size * 1.1, 0.35)
+	dome(position, theme, size * 2.1, 0.5)
+	ring(groundAt(position), theme, size * 0.3, size * 1.5, 0.55, size * 0.07)
+	burst(position, { theme = theme, pic = "boom", size = { size * 0.5, size * 1.1, size * 1.2 }, alpha = { 0, 0.4, 1 }, life = { 0.25, 0.45 }, speed = { size * 0.4, size }, count = 10, bright = 3 })
+	burst(position, { theme = theme, size = { size * 0.35, size * 0.5, 0 }, life = { 0.4, 0.9 }, speed = { size * 1.2, size * 3 }, drag = 4, count = 34, pull = UP * 6 })
+	burst(position, { theme = theme, pic = "spark", size = { size * 0.07, size * 0.05, 0 }, life = { 0.5, 1.1 }, speed = { size * 3, size * 7 }, drag = 2, count = 46, pull = UP * -40, stretch = 2.5, bright = 4 })
+	if o.smoke ~= false then
+		burst(position, { color = ColorSequence.new(o.smoke or rgb(70, 62, 60)), pic = "smoke", size = { size * 0.5, size * 1.2, size * 1.6 }, alpha = { 0.5, 0.65, 1 }, life = { 0.8, 1.6 }, speed = { size * 0.5, size * 1.2 }, drag = 2, count = 14, glow = 0, bright = 1, pull = UP * 5 })
+	end
+	if o.stones then
+		debris(position, o.stones, 12, size * 0.1, size * 4, o.material)
+	end
+	shake(position, o.shake or size * 0.09)
+end
+
+-- a jagged bolt of lightning from a to b
+local function bolt(a, b, theme, width, seconds, jag)
+	local distance = (b - a).Magnitude
+	if distance < 0.5 then
+		return
+	end
+	local n = math.clamp(math.floor(distance / 3.2), 4, 16)
+	local parts = {}
+	for i = 1, n do
+		parts[i] = { newPart(Vector3.one, CFrame.new(a), theme.hot, Enum.Material.Neon, 0, seconds + 0.3), newPart(Vector3.one, CFrame.new(a), theme.mid, Enum.Material.Neon, 0.65, seconds + 0.3) }
+	end
+	local side = CFrame.lookAt(a, b)
+	local last = -1
+	animate(seconds, function(x)
+		local tick = math.floor(x * seconds * 22)
+		local w = width * (1 - x ^ 2 * 0.8)
+		if tick ~= last then
+			last = tick
+			local p = a
+			for i = 1, n do
+				local k = i / n
+				local bend = math.sin(k * math.pi) * (jag or 0.09) * distance
+				local q = a:Lerp(b, k) + (if i < n then side.RightVector * rand(-bend, bend) + side.UpVector * rand(-bend, bend) else Vector3.zero)
+				for j, part in parts[i] do
+					local thick = w * (if j == 1 then 0.8 else 2)
+					part.Size = Vector3.new(thick, thick, (q - p).Magnitude + w * 0.5)
+					part.CFrame = CFrame.lookAt((p + q) / 2, q + randomUnit() * 0.001)
+				end
+				p = q
+			end
+		end
+		for _, pair in parts do
+			pair[1].Transparency = x ^ 2
+			pair[2].Transparency = 0.65 + 0.35 * x
+		end
+	end, function()
+		for _, pair in parts do
+			pair[1]:Destroy()
+			pair[2]:Destroy()
+		end
+	end)
+end
+
+-- a ray of energy. getA and getB are functions, so the ray follows the hands
+local function beam(getA, getB, theme, width, seconds, rainbow)
+	local a, b = getA(), getB()
+	local layers = {}
+	local list = { { 0.45, theme.hot, 0 }, { 0.8, theme.mid, 0.45 }, { 1.25, theme.low, 0.75 } }
+	if rainbow then
+		list = { { 0.4, rgb(255, 255, 255), 0 } }
+		for i, color in RAINBOW do
+			table.insert(list, { 0.34, color, 0.1, i / #RAINBOW * math.pi * 2 })
+		end
+	end
+	for i, l in list do
+		local part = newPart(Vector3.one, CFrame.new(a), l[2], Enum.Material.Neon, l[3], seconds + 0.4)
+		part.Shape = Enum.PartType.Cylinder
+		layers[i] = part
+	end
+	local head = newBall(b, width, theme.hot, Enum.Material.Neon, 0.1, seconds + 0.6)
+	local tail = newBall(a, width, theme.hot, Enum.Material.Neon, 0.1, seconds + 0.6)
+	light(head, theme.mid, 40, 6)
+	light(tail, theme.mid, 24, 4)
+	particles(head, { theme = theme, pic = "glow", size = { width * 1.2, width * 2.6, 0 }, life = { 0.2, 0.4 }, speed = { width * 2, width * 6 }, rate = 70 })
+	particles(head, { theme = theme, pic = "spark", size = { width * 0.2, 0 }, life = { 0.3, 0.7 }, speed = { 25, 60 }, rate = 90, stretch = 2.5, pull = UP * -40, bright = 4 })
+	particles(tail, { theme = theme, pic = "swirl", size = { width * 1.6, width * 0.4 }, life = { 0.2, 0.3 }, rate = 30, lock = true, spin = 500 })
+	animate(seconds, function(x)
+		a, b = getA(), getB()
+		local grow = math.min(1, x * 12)
+		local w = width * math.min(1, x * 9) * (if x > 0.85 then (1 - x) / 0.15 else 1) * (1 + 0.1 * math.sin(os.clock() * 60)) + 0.02
+		local q = a:Lerp(b, grow)
+		local distance = math.max(0.1, (q - a).Magnitude)
+		local look = CFrame.lookAt((a + q) / 2, q + UP * 0.001)
+		for i, part in layers do
+			local thick = w * list[i][1]
+			local offset = CFrame.identity
+			if list[i][4] then
+				local angle = list[i][4] + os.clock() * 9
+				offset = CFrame.new(math.cos(angle) * w * 0.36, math.sin(angle) * w * 0.36, 0)
+			end
+			part.Size = Vector3.new(distance, thick, thick)
+			part.CFrame = look * offset * CFrame.Angles(0, math.pi / 2, 0)
+		end
+		head.CFrame = CFrame.new(q)
+		tail.CFrame = CFrame.new(a)
+		head.Size = Vector3.one * w * 1.5
+		tail.Size = Vector3.one * w * 1.2
+	end, function()
+		for _, part in layers do
+			part:Destroy()
+		end
+		head.Transparency = 1
+		tail.Transparency = 1
+		stop(head, 0.8)
+		stop(tail, 0.8)
+	end)
+end
+
+-- a ball that flies with a tail
+local function flyingBall(theme, size, o)
+	o = o or {}
+	local ball = newBall(Vector3.zero, size, o.color or theme.hot, o.material or Enum.Material.Neon, o.alpha or 0, 8)
+	light(ball, theme.mid, size * 7, 5)
+	particles(ball, { theme = theme, size = { size * 1.3, size * 0.9, 0 }, life = { 0.25, 0.5 }, speed = { 0, size }, rate = 80, bright = 2.5 })
+	particles(ball, { theme = theme, pic = "glow", size = { size * 2.4, size * 1.6 }, alpha = { 0.4, 1 }, life = { 0.1, 0.16 }, rate = 30, lock = true })
+	particles(ball, { theme = theme, pic = "spark", size = { size * 0.16, 0 }, life = { 0.3, 0.7 }, speed = { 4, 14 }, rate = 50, pull = UP * -12, bright = 4 })
+	return ball
+end
+
+-- moves something from a to b in a curve
+local function fly(getStart, target, seconds, arc, place, done)
+	local a = getStart()
+	animate(seconds, function(x)
+		local p = a:Lerp(target, x) + UP * (arc or 0) * 4 * x * (1 - x)
+		local y = math.min(1, x + 0.02)
+		local q = a:Lerp(target, y) + UP * (arc or 0) * 4 * y * (1 - y)
+		if (q - p).Magnitude < 1e-3 then
+			q = p + (target - a)
+		end
+		if (q - p).Magnitude > 1e-3 then
+			place(CFrame.lookAt(p, q), x)
+		end
+	end, done)
+end
+
+-- several parts that move together. list = { {size, offset, color, material, transparency, ball} }
+local function shape(list, life)
+	local object = { parts = {}, offsets = {}, alphas = {}, sizes = {} }
+	for i, l in list do
+		local part = newPart(l[1], CFrame.new(0, -500, 0), l[3], l[4], l[5] or 0, life or 6)
+		if l[6] then
+			part.Shape = l[6]
+		end
+		object.parts[i], object.offsets[i], object.alphas[i], object.sizes[i] = part, l[2], l[5] or 0, l[1]
+	end
+	function object.Set(cframe, scale, fade)
+		scale = scale or 1
+		for i, part in object.parts do
+			local offset = object.offsets[i]
+			part.Size = object.sizes[i] * scale
+			part.CFrame = cframe * (CFrame.new(offset.Position * scale) * offset.Rotation)
+			if fade then
+				part.Transparency = 1 - (1 - object.alphas[i]) * (1 - fade)
+			end
+		end
+	end
+	function object.Destroy()
+		for _, part in object.parts do
+			part:Destroy()
+		end
+	end
+	return object
+end
+
+local neon, glass, slate = Enum.Material.Neon, Enum.Material.Glass, Enum.Material.Slate
+local ballShape = Enum.PartType.Ball
+
+local function swordShape(blade, metal, length)
+	return shape({
+		{ Vector3.new(0.7, 0.12, length), CFrame.new(0, 0, -length / 2 - 0.4), blade, neon, 0.05 },
+		{ Vector3.new(0.5, 0.14, 0.5), CFrame.new(0, 0, -length - 0.38) * CFrame.Angles(0, math.pi / 4, 0), blade, neon, 0.05 },
+		{ Vector3.new(1.05, 0.05, length + 0.3), CFrame.new(0, 0, -length / 2 - 0.4), blade, neon, 0.75 },
+		{ Vector3.new(2.1, 0.32, 0.34), CFrame.new(0, 0, -0.25), metal, Enum.Material.Metal },
+		{ Vector3.new(0.28, 0.28, 1.2), CFrame.new(0, 0, 0.5), rgb(70, 44, 30), Enum.Material.Wood },
+		{ Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0, 1.25), metal, Enum.Material.Metal, 0, ballShape },
+	})
+end
+
+-- a flat cut in the air
+local function slash(cframe, theme, radius, seconds, move)
+	local n = 14
+	local parts = {}
+	for i = 1, n do
+		parts[i] = { newPart(Vector3.one * 0.1, cframe, theme.hot, neon, 0, seconds + 0.3), newPart(Vector3.one * 0.1, cframe, theme.mid, neon, 0.5, seconds + 0.3) }
+	end
+	animate(seconds, function(x)
+		local center = cframe * CFrame.new(0, 0, -(move or 0) * x)
+		for i, pair in parts do
+			local k = (i - 0.5) / n
+			local shown = math.clamp(x * 4 - k, 0, 1)
+			local w = math.sin(k * math.pi) * radius * 0.17 * shown * (1 - x * 0.6) + 0.03
+			local turn = center * CFrame.Angles(0, (k - 0.5) * 2.5, 0)
+			pair[1].Size = Vector3.new(radius * 2.5 / n * 1.06, 0.1, w * 0.5)
+			pair[1].CFrame = turn * CFrame.new(0, 0, -radius)
+			pair[2].Size = Vector3.new(radius * 2.5 / n * 1.06, 0.16, w * 1.6)
+			pair[2].CFrame = turn * CFrame.new(0, 0, -radius + w * 0.6)
+			pair[1].Transparency = if shown > 0 then x ^ 3 else 1
+			pair[2].Transparency = if shown > 0 then 0.5 + 0.5 * x ^ 2 else 1
+		end
+	end, function()
+		for _, pair in parts do
+			pair[1]:Destroy()
+			pair[2]:Destroy()
+		end
+	end)
+end
+
+-- a turning magic circle
+local function circle(position, theme, radius, seconds, up)
+	local pieces = {}
+	local function round(r, n, w, a)
+		if radius < 3 then
+			n = math.floor(n * 0.6) -- small circles need fewer pieces
+		end
+		for i = 1, n do
+			table.insert(pieces, { Vector3.new(r * math.pi * 2 / n * 1.03, 0.08, w), CFrame.Angles(0, i / n * math.pi * 2, 0) * CFrame.new(0, 0, r), if a then theme.hot else theme.mid, neon, a or 0.15 })
+		end
+	end
+	round(1, 26, 0.05)
+	round(0.86, 22, 0.025, 0)
+	round(0.42, 14, 0.03)
+	for i = 0, 5 do
+		-- two big triangles make a star
+		table.insert(pieces, { Vector3.new(1.49, 0.07, 0.03), CFrame.Angles(0, i * math.pi / 3, 0) * CFrame.new(0, 0, 0.43), theme.hot, neon, 0.1 })
+	end
+	local object = shape(pieces, seconds + 0.5)
+	local tilt = if up and up.Magnitude > 0 then CFrame.lookAt(Vector3.zero, up) * CFrame.Angles(math.pi / 2, 0, 0) else CFrame.identity
+	animate(seconds, function(x)
+		local size = radius * (1 - (1 - math.min(1, x * 5)) ^ 3)
+		object.Set(CFrame.new(position + UP * 0.1) * tilt * CFrame.Angles(0, x * seconds * 1.6, 0), math.max(size, 0.05), math.clamp((x - 0.8) / 0.2, 0, 1))
+	end, object.Destroy)
+	return object
+end
+
+-- pointed pieces that shoot out of the ground
+local function spikes(position, theme, count, height, material, spread, life, alpha)
+	for i = 1, count do
+		local a = i / count * math.pi * 2 + rand(-0.3, 0.3)
+		local r = spread * math.sqrt(rand(0.02, 1))
+		local h = height * rand(0.55, 1.1) * (1.2 - r / spread * 0.5)
+		local w = h * rand(0.2, 0.3)
+		local lean = r / spread * 0.55
+		local base = CFrame.new(position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -lean) * CFrame.Angles(0, rand(0, 6), 0)
+		task.delay(rand(0, 0.12), function()
+			for side = 0, 1 do
+				local part = Instance.new("WedgePart")
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				part.Material = material
+				part.Color = theme.hot:Lerp(theme.mid, rand(0.2, 1))
+				part.Transparency = alpha or 0
+				part.Size = Vector3.new(w, h, w / 2)
+				local up = base * CFrame.Angles(0, side * math.pi, 0) * CFrame.new(0, h * 0.42, -w / 4)
+				part.CFrame = up * CFrame.new(0, -h * 1.1, 0)
+				part.Parent = home()
+				Debris:AddItem(part, life + 1)
+				tween(part, 0.16, { CFrame = up }, Enum.EasingStyle.Back)
+				task.delay(life, function()
+					if part.Parent then
+						tween(part, 0.45, { CFrame = up * CFrame.new(0, -h * 1.1, 0), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					end
+				end)
+			end
+		end)
+	end
+end
+
+-- a storm that turns around a point
+local function whirl(position, theme, radius, height, seconds, extra)
+	local rings = {}
+	for i = 1, 9 do
+		local k = (i - 1) / 8
+		local part = newPart(Vector3.one * 0.2, CFrame.new(position + UP * height * k), theme.mid, Enum.Material.SmoothPlastic, 1, seconds + 2)
+		particles(part, { theme = theme, color = extra and extra.color, pic = extra and extra.pic, size = { radius * (0.3 + k * 0.5), radius * (0.5 + k * 0.6), 0 }, alpha = { 0.35, 0.5, 1 }, life = { 0.3, 0.5 }, speed = { 0, 3 }, rate = 34, spin = 300, glow = extra and extra.glow, bright = extra and extra.bright })
+		rings[i] = { part = part, k = k, a = rand(0, 6) }
+	end
+	local center = newPoint(position + UP * height * 0.4, seconds + 2)
+	light(center, theme.mid, 34, 4)
+	animate(seconds, function(x)
+		local now = os.clock()
+		for _, r in rings do
+			local wide = radius * (0.16 + r.k * 0.62) * math.min(1, x * 6)
+			local a = r.a + now * (15 - r.k * 6)
+			r.part.CFrame = CFrame.new(position + Vector3.new(math.cos(a) * wide + math.sin(now * 3 + r.k * 4) * r.k, height * r.k, math.sin(a) * wide + math.cos(now * 2.4 + r.k * 3) * r.k))
+		end
+	end, function()
+		for _, r in rings do
+			stop(r.part, 1)
+		end
+		stop(center, 1)
+	end)
+end
+
+-- things that turn in a tornado: leaves, stones, ice
+local function orbiters(position, count, seconds, radius, height, make)
+	local list = {}
+	for i = 1, count do
+		list[i] = { part = make(i), a = rand(0, 6.28), k = rand(0, 1), s = rand(7, 12), r = randomUnit() * 9 }
+	end
+	animate(seconds, function(x)
+		local now = os.clock()
+		for _, o in list do
+			local k = (o.k + now * 0.35) % 1
+			local r = radius * (0.25 + 0.75 * k) * math.min(1, x * 5)
+			local a = o.a + now * o.s
+			o.part.CFrame = CFrame.new(position + Vector3.new(math.cos(a) * r, k * height, math.sin(a) * r)) * CFrame.Angles(now * o.r.X, now * o.r.Y, now * o.r.Z)
+		end
+	end, function()
+		for _, o in list do
+			tween(o.part, 0.25, { Transparency = 1, Size = o.part.Size * 0.3 })
+			Debris:AddItem(o.part, 0.4)
+		end
+	end)
+end
+
+-- a glow around a whole character
+local function outline(model, color, seconds, fill)
+	if not model or not model.Parent then
+		return
+	end
+	local h = Instance.new("Highlight")
+	h.FillColor = color
+	h.OutlineColor = color:Lerp(rgb(255, 255, 255), 0.5)
+	h.FillTransparency = fill or 0.4
+	h.OutlineTransparency = 0.1
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Adornee = model
+	h.Parent = home()
+	Debris:AddItem(h, seconds + 0.4)
+	task.delay(seconds, function()
+		if h.Parent then
+			tween(h, 0.3, { FillTransparency = 1, OutlineTransparency = 1 })
+		end
+	end)
+end
+
+----------------------------------------------------------------- arms and body
+
+local function joint(model, partName, r15, r6)
+	for _, item in model:GetDescendants() do
+		if (item.Name == r15 or item.Name == r6) and (item:IsA("Motor6D") or item:IsA("AnimationConstraint")) then
+			return item
+		end
+	end
+	return nil
+end
+
+-- every pose: { seconds from the start, right arm (up, out), left arm (up, out), body (lean, turn) }, "go" = the moment of the attack
+local POSES = {
+	throw = { { -0.5, 0, 0, 0, 0, 0, 0 }, { -0.12, -60, 40, 75, 8, 6, -34 }, { 0.05, 96, 0, -25, 18, -14, 28 }, { 0.45, 90, 0, -22, 16, -10, 22 } },
+	push = { { -0.5, 0, 0, 0, 0, 0, 0 }, { -0.12, 35, 40, 35, 40, 8, 0 }, { 0.03, 92, 0, 92, 0, -12, 0 }, { 1, 90, 0, 90, 0, -9, 0 } },
+	raise = { { -0.5, 0, 0, 0, 0, 0, 0 }, { -0.1, 168, 14, 168, 14, 8, 0 }, { 0.8, 172, 16, 172, 16, 6, 0 } },
+	slam = { { -0.5, 0, 0, 0, 0, 0, 0 }, { -0.12, 176, 10, 176, 10, 12, 0 }, { 0, 40, 6, 40, 10, -34, 0 }, { 0.6, 38, 6, 38, 10, -30, 0 } },
+	cross = { { -0.4, 0, 0, 0, 0, 0, 0 }, { -0.08, 78, -30, 78, -30, -6, 0 }, { 0.05, 84, 52, 84, 52, 6, 0 }, { 0.9, 84, 48, 84, 48, 4, 0 } },
+	shout = { { -0.4, 0, 0, 0, 0, 0, 0 }, { -0.1, -20, 38, -20, 38, 18, 0 }, { 0.03, -44, 34, -44, 34, -18, 0 }, { 0.9, -46, 34, -46, 34, -16, 0 } },
+	kame = { { -0.7, 0, 0, 0, 0, 0, 0 }, { -0.4, -30, 10, 26, -40, -10, -44 }, { -0.05, -38, 10, 24, -42, -13, -50 }, { 0.04, 92, 0, 92, 0, -14, 0 }, { 1.3, 90, 0, 90, 0, -11, 0 } },
+	aura = { { -0.6, 0, 0, 0, 0, 0, 0 }, { -0.1, 24, 24, 24, 24, -22, 0 }, { 0.05, -20, 44, -20, 44, 12, 0 }, { 0.9, -18, 42, -18, 42, 9, 0 } },
+	slash = { { -0.3, 0, 0, 0, 0, 0, 0 }, { -0.05, 160, 30, 20, 10, 6, -30 }, { 0.06, 30, -30, -20, 20, -16, 36 }, { 0.26, 30, 40, 30, 10, -4, -36 }, { 0.36, 140, -20, -20, 20, 2, 36 }, { 0.56, 160, 30, 20, 10, 6, -30 }, { 0.66, 30, -30, -20, 20, -16, 36 }, { 0.9, 30, -26, -20, 20, -12, 30 } },
+	tele = { { -0.4, 0, 0, 0, 0, 0, 0 }, { -0.1, 60, -34, 60, -34, -20, 0 }, { 0.33, 160, 30, 20, 10, 6, -30 }, { 0.42, 30, -30, -20, 20, -16, 36 }, { 0.6, 30, 40, 30, 10, -4, -36 }, { 0.68, 140, -20, -20, 20, 2, 36 }, { 0.83, 160, 30, 20, 10, 6, -30 }, { 0.92, 30, -30, -20, 20, -16, 36 }, { 1.2, 30, -26, -20, 20, -12, 30 } },
+	awake = { { -1.3, 0, 0, 0, 0, 0, 0 }, { -0.9, 24, 24, 24, 24, -14, 0 }, { -0.1, 50, -22, 50, -22, -24, 0 }, { 0.06, -34, 60, -34, 60, 18, 0 }, { 1.7, -30, 56, -30, 56, 14, 0 }, { 2, 0, 10, 0, 10, 0, 0 } },
+	dash = { { -0.3, -48, 20, 55, 8, -20, -30 }, { 0, -52, 24, 60, 8, -26, -36 }, { 0.12, 98, 0, -40, 16, -18, 38 }, { 0.6, 94, 0, -36, 16, -14, 32 } },
+}
+
+local function pose(model, name, start)
+	local keys = POSES[name]
+	if not keys then
+		return
+	end
+	local right, left = joint(model, "", "RightShoulder", "Right Shoulder"), joint(model, "", "LeftShoulder", "Left Shoulder")
+	local waist = joint(model, "", "Waist", "")
+	if not right or not left then
+		return
+	end
+	local old = right.Name == "Right Shoulder" -- R6 arms turn around another axis
+	local first, last = keys[1][1], keys[#keys][1] + 0.25
+	local begin = os.clock() + start
+	local connection
+	connection = RunService.PreSimulation:Connect(function()
+		local t = os.clock() - begin
+		if t > last or not right.Parent or not left.Parent then
+			connection:Disconnect()
+			return
+		end
+		if t < first then
+			return
+		end
+		local a, b = keys[#keys], keys[#keys]
+		for i = 1, #keys - 1 do
+			if t < keys[i + 1][1] then
+				a, b = keys[i], keys[i + 1]
+				break
+			end
+		end
+		local x = if a == b then 0 else math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
+		x = x * x * (3 - 2 * x)
+		local v = {}
+		for i = 2, 7 do
+			v[i] = math.rad(a[i] + (b[i] - a[i]) * x)
+		end
+		local weight = math.clamp((t - first) / 0.1, 0, 1) * math.clamp((last - t) / 0.25, 0, 1)
+		local r, l
+		if old then
+			r, l = CFrame.Angles(v[3], 0, v[2]), CFrame.Angles(v[5], 0, -v[4])
+		else
+			r, l = CFrame.Angles(v[2], 0, v[3]), CFrame.Angles(v[4], 0, -v[5])
+		end
+		right.Transform = right.Transform:Lerp(r, weight)
+		left.Transform = left.Transform:Lerp(l, weight)
+		if waist then
+			waist.Transform = waist.Transform:Lerp(CFrame.Angles(v[6], v[7], 0), weight)
+		end
+	end)
+end
+
+----------------------------------------------------------------- the powers
+
+local R = {}
+
+-- everything a power needs to know
+local function makeContext(model, power, aim, target)
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	if not root then
+		return nil
+	end
+	local rightHand = model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm") or root
+	local leftHand = model:FindFirstChild("LeftHand") or model:FindFirstChild("Left Arm") or root
+	local c = { model = model, power = power, root = root, target = target }
+	function c.hand()
+		return rightHand.Position + root.CFrame.LookVector * 0.8
+	end
+	function c.hands()
+		return (rightHand.Position + leftHand.Position) / 2 + root.CFrame.LookVector * 1.2
+	end
+	function c.enemy()
+		local r = target and target.Parent and (target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart)
+		if r and (r.Position - aim).Magnitude < power.Radius + 12 then
+			return r.Position
+		end
+		return aim
+	end
+	c.aim = c.enemy()
+	c.ground = groundAt(c.aim)
+	c.feet = groundAt(root.Position)
+	-- in empty places the middle of the effect is a little above the ground
+	c.mid = if target then c.aim else c.ground + UP * 2.6
+	local d = Vector3.new(c.mid.X - root.Position.X, 0, c.mid.Z - root.Position.Z)
+	c.dir = if d.Magnitude > 0.1 then d.Unit else root.CFrame.LookVector
+	c.side = c.dir:Cross(UP)
+	c.length = power.Hits * power.Gap
+	return c
+end
+
+-- light gathers in the hands before the attack
+local function gather(where, theme, size, seconds, circleAt)
+	local ball = newBall(where(), 0.2, theme.hot, neon, 0.1, seconds + 1)
+	light(ball, theme.mid, size * 9, 3)
+	particles(ball, { theme = theme, pic = "implode", size = { size * 2.6, size * 0.3 }, alpha = { 1, 0.3, 0.6 }, life = { 0.2, 0.3 }, rate = 26, lock = true })
+	particles(ball, { theme = theme, size = { size * 0.8, 0 }, life = { 0.2, 0.4 }, speed = { size, size * 2.4 }, rate = 50 })
+	particles(ball, { theme = theme, pic = "spark", size = { size * 0.16, 0 }, life = { 0.3, 0.5 }, speed = { size * 3, size * 6 }, rate = 40, bright = 4 })
+	if circleAt then
+		circle(circleAt, theme, 4.2, seconds + 0.7)
+	end
+	animate(seconds, function(x)
+		ball.CFrame = CFrame.new(where())
+		ball.Size = Vector3.one * (0.2 + size * x)
+	end, function()
+		ball.Transparency = 1
+		stop(ball, 0.6)
+	end)
+end
+
+-- a projectile with an explosion at the end
+local function shoot(c, theme, size, arc, blast, o)
+	local ball = flyingBall(theme, size, o)
+	ball.CFrame = CFrame.new(c.hand())
+	fly(c.hand, c.mid, c.power.Travel, arc, function(cframe)
+		ball.CFrame = cframe
+	end, function()
+		ball.Transparency = 1
+		stop(ball, 0.8)
+		boom(c.mid, theme, blast, o)
+	end)
+end
+
+function R.Fire_Ball(c)
+	local t = THEMES.fire
+	gather(c.hand, t, 1.6, c.power.Wait)
+	task.wait(c.power.Wait)
+	shoot(c, t, 2.4, 1.2, 8, { stones = THEMES.stone })
+end
+
+function R.Dragon_Flame(c)
+	local t = THEMES.fire
+	gather(c.hands, t, 1.8, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	-- a dragon made of fire balls that follow the head
+	local head = shape({
+		{ Vector3.new(1.9, 1.5, 2.2), CFrame.new(0, 0, 0), t.mid, neon },
+		{ Vector3.new(1.3, 0.6, 1.9), CFrame.new(0, 0.1, -1.8), t.hot, neon },
+		{ Vector3.new(1.2, 0.3, 1.7), CFrame.new(0, -0.6, -1.6) * CFrame.Angles(-0.35, 0, 0), t.mid, neon },
+		{ Vector3.new(0.3, 0.3, 1.9), CFrame.new(0.65, 0.95, 1) * CFrame.Angles(0.5, 0.2, 0), t.hot, neon },
+		{ Vector3.new(0.3, 0.3, 1.9), CFrame.new(-0.65, 0.95, 1) * CFrame.Angles(0.5, -0.2, 0), t.hot, neon },
+		{ Vector3.new(0.35, 0.3, 0.3), CFrame.new(0.75, 0.45, -0.7), rgb(255, 255, 255), neon },
+		{ Vector3.new(0.35, 0.3, 0.3), CFrame.new(-0.75, 0.45, -0.7), rgb(255, 255, 255), neon },
+	})
+	local body = {}
+	for i = 1, 16 do
+		local size = 1.7 * (1 - i / 20)
+		local part = newBall(c.hands(), size, t.hot:Lerp(t.low, i / 16), neon, 0.1, 5)
+		particles(part, { theme = t, size = { size * 1.4, 0 }, life = { 0.25, 0.45 }, speed = { 0, 3 }, rate = 26 })
+		body[i] = part
+	end
+	light(head.parts[1], t.mid, 30, 5)
+	local path = {}
+	local from = c.hands()
+	local total = c.power.Travel + c.length
+	animate(total + 0.2, function(x)
+		local s = x * (total + 0.2)
+		local p
+		if s < c.power.Travel then
+			local k = s / c.power.Travel
+			p = from:Lerp(c.mid, k) + c.side * math.sin(k * 7) * 3 * (1 - k) + UP * math.sin(k * math.pi) * 3
+		else
+			-- it turns around the enemy and goes up
+			local a = (s - c.power.Travel) * 9
+			p = c.mid + Vector3.new(math.cos(a) * 4, (s - c.power.Travel) * 5 - 1, math.sin(a) * 4)
+		end
+		table.insert(path, 1, p)
+		if #path > 80 then
+			table.remove(path)
+		end
+		local back = path[math.min(#path, 3)]
+		if (p - back).Magnitude > 0.01 then
+			head.Set(CFrame.lookAt(p, p + (p - back)))
+		end
+		for i, part in body do
+			part.CFrame = CFrame.new(path[math.min(#path, i * 2 + 2)])
+		end
+	end, function()
+		head.Destroy()
+		for _, part in body do
+			part.Transparency = 1
+			stop(part, 0.6)
+		end
+		boom(c.mid + UP * 2, t, 10)
+	end)
+	task.wait(c.power.Travel)
+	boom(c.mid, t, 6, { smoke = false })
+end
+
+function R.Flame_Tornado(c)
+	local t = THEMES.fire
+	gather(c.hands, t, 1.4, c.power.Wait, c.feet)
+	circle(c.ground, t, 7, c.power.Wait + c.length)
+	task.wait(c.power.Wait)
+	whirl(c.ground, t, 8, 17, c.length + 0.4)
+	burst(c.ground, { theme = t, size = { 3, 5, 0 }, life = { 0.4, 0.8 }, speed = { 10, 26 }, count = 40, drag = 3 })
+	for _ = 1, c.power.Hits do
+		ring(c.ground, t, 2, 9, 0.4, 0.5)
+		shake(c.ground, 0.3)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Meteor_Strike(c)
+	local t = THEMES.lava
+	gather(c.hands, t, 1.5, c.power.Wait, c.feet)
+	circle(c.ground, t, 11, c.power.Wait + c.power.Travel)
+	task.wait(c.power.Wait)
+	local rock = flyingBall(t, 7, { color = rgb(66, 40, 34), material = slate })
+	particles(rock, { color = ColorSequence.new(rgb(60, 52, 50)), pic = "smoke", size = { 5, 9 }, alpha = { 0.4, 1 }, life = { 0.8, 1.3 }, rate = 40, glow = 0, bright = 1 })
+	for _ = 1, 14 do
+		-- glowing cracks on the stone
+		local spot = newBall(Vector3.zero, rand(1, 2.2), t.mid, neon, 0, 5)
+		local weld = Instance.new("Weld")
+		weld.Part0 = rock
+		weld.Part1 = spot
+		weld.C0 = CFrame.new(randomUnit() * 3)
+		weld.Parent = spot
+		spot.Anchored = false
+		spot.Massless = true
+	end
+	local high = c.ground + UP * 90 - c.dir * 45
+	fly(function()
+		return high
+	end, c.ground, c.power.Travel, 0, function(cframe)
+		rock.CFrame = cframe
+	end, function()
+		for _, child in home():GetChildren() do
+			local weld = child:FindFirstChildOfClass("Weld")
+			if weld and weld.Part0 == rock then
+				child:Destroy()
+			end
+		end
+		rock.Transparency = 1
+		stop(rock, 1)
+		boom(c.ground + UP * 2, t, 16, { stones = THEMES.stone, shake = 1.8 })
+		spikes(c.ground, THEMES.stone, 12, 4, slate, 9, 1.4)
+		ring(c.ground, t, 4, 34, 0.9, 1.4)
+	end)
+end
+
+function R.Phoenix_Strike(c)
+	local t = THEMES.gold
+	gather(c.hand, t, 1.5, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	local bird = {
+		{ Vector3.new(1.4, 1.3, 3), CFrame.new(0, 0, 0), t.hot, neon },
+		{ Vector3.new(0.9, 0.9, 1.1), CFrame.new(0, 0.5, -1.9), t.hot, neon },
+		{ Vector3.new(0.3, 0.3, 0.7), CFrame.new(0, 0.4, -2.7), rgb(255, 140, 20), neon },
+	}
+	for i = -1, 1 do
+		table.insert(bird, { Vector3.new(0.35, 0.15, 4), CFrame.new(i * 0.5, 0, 3.2) * CFrame.Angles(0, -i * 0.18, 0), t.mid, neon, 0.1 })
+	end
+	local body = shape(bird)
+	local wings = {}
+	for _, s in { 1, -1 } do
+		local list = {}
+		for i = 0, 5 do
+			table.insert(list, { Vector3.new(1.3, 0.16, 3.4 - i * 0.35), CFrame.new(s * (1 + i * 1.05), i * 0.12, 0.3 + i * 0.35) * CFrame.Angles(0, s * -0.16 * i, 0), t.hot:Lerp(t.low, i / 5), neon, 0.05 })
+		end
+		wings[s] = shape(list)
+	end
+	light(body.parts[1], t.mid, 40, 6)
+	particles(body.parts[1], { theme = THEMES.fire, size = { 3.4, 2, 0 }, life = { 0.4, 0.7 }, speed = { 0, 4 }, rate = 90 })
+	particles(wings[1].parts[5], { theme = t, pic = "fire", size = { 2, 0 }, life = { 0.3, 0.6 }, rate = 60 })
+	particles(wings[-1].parts[5], { theme = t, pic = "fire", size = { 2, 0 }, life = { 0.3, 0.6 }, rate = 60 })
+	local from = c.hand()
+	local far = c.mid + c.dir * 24 + UP * 16
+	animate(c.power.Travel + 0.5, function(x)
+		local s = x * (c.power.Travel + 0.5) / c.power.Travel
+		local p, q
+		if s < 1 then
+			p = from:Lerp(c.mid, s) + UP * math.sin(s * math.pi) * 5
+			q = from:Lerp(c.mid, s + 0.05) + UP * math.sin((s + 0.05) * math.pi) * 5
+		else
+			p = c.mid:Lerp(far, s - 1)
+			q = far + c.dir
+		end
+		local cframe = CFrame.lookAt(p, q)
+		local size = 0.6 + math.min(1, x * 4) * 0.8
+		local fade = math.clamp((x - 0.85) / 0.15, 0, 1)
+		body.Set(cframe, size, fade)
+		for s2, wing in wings do
+			wing.Set(cframe * CFrame.Angles(0, 0, s2 * math.sin(os.clock() * 16) * 0.75), size, fade)
+		end
+	end, function()
+		stop(body.parts[1], 0.8)
+		body.Destroy()
+		wings[1].Destroy()
+		wings[-1].Destroy()
+	end)
+	task.wait(c.power.Travel)
+	boom(c.mid, THEMES.fire, 10)
+end
+
+function R.Lava_Eruption(c)
+	local t = THEMES.lava
+	gather(c.hands, t, 1.3, c.power.Wait)
+	circle(c.ground, t, 8, c.power.Wait + 0.5)
+	task.wait(c.power.Wait)
+	boom(c.feet, t, 4, { stones = THEMES.stone, smoke = false })
+	task.wait(c.power.Travel)
+	spikes(c.ground, THEMES.stone, 14, 3.5, slate, 7, c.length + 0.6)
+	local pool = newPart(Vector3.new(0.3, 1, 1), CFrame.new(c.ground + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), t.mid, neon, 0, c.length + 2)
+	pool.Shape = Enum.PartType.Cylinder
+	tween(pool, 0.3, { Size = Vector3.new(0.3, 12, 12) }, Enum.EasingStyle.Back)
+	light(pool, t.mid, 40, 5)
+	local e = particles(pool, { theme = t, size = { 2.6, 3.4, 0 }, life = { 0.7, 1.1 }, speed = { 34, 58 }, spread = 11, rate = 90, pull = UP * -60, face = Enum.NormalId.Right })
+	particles(pool, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.8, 1.4 }, speed = { 40, 70 }, spread = 24, rate = 90, pull = UP * -70, bright = 5, face = Enum.NormalId.Right })
+	for _ = 1, c.power.Hits do
+		debris(c.ground + UP, t, 6, 0.8, 30, neon)
+		ring(c.ground, t, 3, 11, 0.5, 0.6)
+		shake(c.ground, 0.6)
+		task.wait(c.power.Gap)
+	end
+	e.Enabled = false
+	tween(pool, 0.7, { Size = Vector3.new(0.1, 0.5, 0.5), Color = t.low })
+	stop(pool, 1.4)
+end
+
+function R.Water_Wave(c)
+	local t = THEMES.water
+	gather(c.hands, t, 1.6, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	local list = {}
+	for i = -7, 7 do
+		-- a hollow wave: every piece is a little higher and leans more to the front
+		local h = 9 - math.abs(i) * 0.55
+		for j = 0, 5 do
+			local k = j / 5
+			table.insert(list, { Vector3.new(1.55, h / 6 * (if j == 5 then 0.55 else 1.5), 1.4 - k * 0.7), CFrame.new(i * 1.45, h * (k * 0.86 + 0.08), 1.6 - math.sin(k * 2.6) * 1.4 - k ^ 3 * 3 + math.abs(i) * 0.28) * CFrame.Angles(-k ^ 2 * 1.5, 0, 0), if j == 5 then rgb(240, 252, 255) else t.low:Lerp(t.mid, k), if j == 5 then neon else glass, if j == 5 then 0.1 else 0.3 })
+		end
+	end
+	local wave = shape(list)
+	local spray = newPoint(c.feet, 4)
+	particles(spray, { theme = t, color = ColorSequence.new(rgb(236, 250, 255)), size = { 2, 4, 5 }, alpha = { 0.4, 0.6, 1 }, life = { 0.4, 0.8 }, speed = { 8, 20 }, rate = 110, glow = 0.5, pull = UP * -20 })
+	particles(spray, { theme = t, pic = "spark", size = { 0.5, 0.3 }, life = { 0.5, 0.9 }, speed = { 14, 34 }, rate = 100, pull = UP * -60 })
+	local from = c.feet + c.dir * 4
+	local to = c.ground + c.dir * 10
+	local seconds = c.power.Travel * 1.35
+	animate(seconds, function(x)
+		local p = from:Lerp(to, x)
+		local size = 0.35 + 0.65 * math.min(1, x * 2.6)
+		wave.Set(CFrame.lookAt(p, p + c.dir) * CFrame.new(0, -9 * math.clamp((x - 0.8) / 0.2, 0, 1), 0), size, math.clamp((x - 0.8) / 0.2, 0, 1))
+		spray.Size = Vector3.new(20 * size, 1, 3)
+		spray.CFrame = CFrame.lookAt(p + UP * 7 * size, p + UP * 7 * size + c.dir)
+	end, function()
+		wave.Destroy()
+		stop(spray, 1)
+	end)
+	task.wait(c.power.Travel)
+	boom(c.mid, t, 9, { smoke = rgb(190, 226, 250) })
+	debris(c.mid, t, 16, 0.6, 34, glass)
+end
+
+function R.Water_Prison(c)
+	local t = THEMES.water
+	gather(c.hands, t, 1.4, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	shoot(c, t, 1.8, 2, 3, { smoke = false, material = glass, alpha = 0.2, color = t.mid })
+	task.wait(c.power.Travel)
+	local ball = newBall(c.mid, 1, t.mid, glass, 0.45, c.length + 2)
+	local skin = newBall(c.mid, 1, t.hot, Enum.Material.ForceField, 0, c.length + 2)
+	light(ball, t.mid, 26, 4)
+	particles(ball, { theme = t, pic = "glow", color = ColorSequence.new(rgb(240, 252, 255)), size = { 0.3, 0.6, 0 }, life = { 0.8, 1.3 }, speed = { 2, 5 }, rate = 30, pull = UP * 6 })
+	tween(ball, 0.35, { Size = Vector3.one * 9 }, Enum.EasingStyle.Back)
+	tween(skin, 0.35, { Size = Vector3.one * 9.5 }, Enum.EasingStyle.Back)
+	orbiters(c.mid - UP * 4, 12, c.length, 7, 8, function()
+		return newBall(c.mid, rand(0.4, 0.9), t.mid, glass, 0.2, c.length + 2)
+	end)
+	animate(c.length, function()
+		local p = c.enemy()
+		ball.CFrame = CFrame.new(p)
+		skin.CFrame = CFrame.new(p) * CFrame.Angles(0, os.clock() * 2, os.clock())
+	end, function()
+		local p = c.enemy()
+		ball:Destroy()
+		skin:Destroy()
+		boom(p, t, 8, { smoke = rgb(190, 226, 250) })
+		debris(p, t, 18, 0.6, 30, glass)
+	end)
+end
+
+function R.Bubble_Storm(c)
+	local t = THEMES.water
+	gather(c.hands, t, 1.2, c.power.Wait)
+	task.wait(c.power.Wait)
+	for i = 1, c.power.Hits * 4 do
+		task.delay(i * c.power.Gap / 4, function()
+			local size = rand(0.9, 2.6)
+			local bubble = newBall(c.hands(), 0.3, t.mid:Lerp(THEMES.pink.mid, rand(0, 0.6)), Enum.Material.ForceField, 0, 4)
+			local shine = newBall(c.hands(), 0.2, rgb(255, 255, 255), neon, 0.1, 4)
+			local goal = c.mid + randomUnit() * 3.4
+			fly(c.hands, goal, c.power.Travel * rand(0.9, 1.5), rand(-0.4, 1.6), function(cframe, x)
+				local s = size * math.min(1, 0.2 + x * 3)
+				bubble.Size = Vector3.one * s
+				bubble.CFrame = cframe
+				shine.Size = Vector3.one * s * 0.16
+				shine.CFrame = CFrame.new(cframe.Position + Vector3.new(-0.26, 0.3, 0.2) * s)
+			end, function()
+				bubble:Destroy()
+				shine:Destroy()
+				burst(goal, { theme = t, pic = "spark", size = { 0.3, 0 }, life = { 0.2, 0.4 }, speed = { 8, 20 }, count = 9 })
+				dome(goal, t, size * 1.9, 0.22)
+			end)
+		end)
+	end
+	task.wait(c.power.Travel + c.length)
+	boom(c.mid, t, 6, { smoke = false })
+end
+
+function R.Ice_Spikes(c)
+	local t = THEMES.ice
+	gather(c.hands, t, 1.3, c.power.Wait)
+	task.wait(c.power.Wait)
+	local from = c.feet + c.dir * 3
+	local n = math.clamp(math.floor((c.ground - from).Magnitude / 3), 2, 14)
+	for i = 1, n do
+		-- the ice runs through the ground to the enemy
+		local p = from:Lerp(c.ground, i / (n + 1))
+		task.delay(i / n * c.power.Travel, function()
+			spikes(groundAt(p + UP * 2), t, 4, 3.2, glass, 1.7, 1.1, 0.12)
+			burst(p, { theme = t, size = { 0.9, 0 }, life = { 0.4, 0.7 }, speed = { 6, 16 }, count = 8, pull = UP * -20 })
+		end)
+	end
+	task.wait(c.power.Travel)
+	spikes(c.ground, t, 16, 9, glass, 6, 1.6, 0.1)
+	boom(c.ground + UP * 2, t, 9, { smoke = rgb(214, 240, 255), stones = t, material = glass })
+end
+
+function R.Ice_Beam(c)
+	local t = THEMES.ice
+	gather(c.hands, t, 1.6, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	beam(c.hands, c.enemy, t, 1.9, c.power.Travel + c.length + 0.2)
+	task.wait(c.power.Travel + c.length)
+	spikes(c.ground, t, 12, 6, glass, 4.5, 1.8, 0.15)
+	boom(c.mid, t, 7, { smoke = rgb(220, 242, 255), stones = t, material = glass })
+end
+
+function R.Blizzard(c)
+	local t = THEMES.ice
+	gather(c.hands, t, 1.4, c.power.Wait, c.feet)
+	circle(c.ground, t, 13, c.power.Wait + c.length)
+	task.wait(c.power.Wait)
+	local cloud = newPart(Vector3.new(30, 14, 30), CFrame.new(c.ground + UP * 8), t.mid, neon, 1, c.length + 2)
+	particles(cloud, { theme = t, color = ColorSequence.new(rgb(240, 250, 255)), pic = "shine", size = { 0.5, 0.7, 0.3 }, alpha = { 0, 0.2, 1 }, life = { 0.6, 1.1 }, speed = { 16, 34 }, spread = 40, rate = 190, face = Enum.NormalId.Right })
+	particles(cloud, { color = ColorSequence.new(rgb(224, 240, 255)), pic = "smoke", size = { 7, 11, 12 }, alpha = { 1, 0.75, 1 }, life = { 0.8, 1.4 }, speed = { 14, 28 }, spread = 30, rate = 34, glow = 0.3, bright = 1.4, face = Enum.NormalId.Right })
+	light(cloud, t.mid, 45, 3)
+	orbiters(c.ground, 16, c.length, 12, 14, function()
+		local s = rand(0.5, 1.1)
+		return newPart(Vector3.new(s * 0.5, s * 0.5, s * 2.4), CFrame.new(c.ground), t.hot, glass, 0.1, c.length + 2)
+	end)
+	animate(c.length, function()
+		cloud.CFrame = CFrame.new(c.ground + UP * 8) * CFrame.Angles(0, os.clock() * 4, 0)
+	end, function()
+		stop(cloud, 1.4)
+		spikes(c.ground, t, 14, 5, glass, 10, 1, 0.15)
+	end)
+end
+
+function R.Lightning_Strike(c)
+	local t = THEMES.volt
+	gather(c.hands, t, 1.4, c.power.Wait)
+	circle(c.ground, t, 7, c.power.Wait + 0.9)
+	local cloud = newPart(Vector3.new(18, 2, 18), CFrame.new(c.ground + UP * 44), t.mid, neon, 1, 3)
+	particles(cloud, { color = ColorSequence.new(rgb(58, 60, 84)), pic = "smoke", size = { 8, 13, 14 }, alpha = { 1, 0.25, 1 }, life = { 0.9, 1.4 }, speed = { 1, 4 }, rate = 40, glow = 0, bright = 1 })
+	task.wait(c.power.Wait + c.power.Travel)
+	local sky = c.ground + UP * 46
+	bolt(sky, c.ground, t, 1.5, 0.5, 0.05)
+	for _ = 1, 4 do
+		local a = rand(0, 6.28)
+		bolt(sky:Lerp(c.ground, rand(0.2, 0.6)), c.ground + Vector3.new(math.cos(a), 0, math.sin(a)) * rand(7, 14), t, 0.4, 0.35, 0.09)
+	end
+	boom(c.ground + UP, t, 9, { stones = THEMES.stone, shake = 1.3 })
+	for _ = 1, 7 do
+		local a = rand(0, 6.28)
+		bolt(c.ground + UP * 0.5, c.ground + Vector3.new(math.cos(a) * rand(6, 10), rand(0, 2), math.sin(a) * rand(6, 10)), t, 0.22, rand(0.3, 0.8), 0.16)
+	end
+	stop(cloud, 1.5)
+end
+
+function R.Chain_Lightning(c)
+	local t = THEMES.volt
+	gather(c.hands, t, 1.4, c.power.Wait)
+	task.wait(c.power.Wait)
+	local total = c.power.Travel + c.length
+	local rounds = math.ceil(total / 0.12)
+	for i = 1, rounds do
+		local p = c.enemy()
+		bolt(c.hands(), p, t, 0.55, 0.22, 0.07)
+		bolt(c.hands(), p + randomUnit() * 2, t, 0.25, 0.2, 0.12)
+		for _ = 1, 3 do
+			local q = p + Vector3.new(rand(-13, 13), 0, rand(-13, 13))
+			bolt(p, groundAt(q), t, 0.28, 0.24, 0.14)
+		end
+		flash(p, t, 3.5, 0.15)
+		if i % 2 == 0 then
+			shake(p, 0.4)
+		end
+		task.wait(0.12)
+	end
+	boom(c.enemy(), t, 7, { smoke = false })
+end
+
+function R.Thunder_Spear(c)
+	local t = THEMES.volt
+	gather(c.hand, t, 1.1, c.power.Wait)
+	local spear = shape({
+		{ Vector3.new(0.35, 0.35, 8), CFrame.new(0, 0, 0), t.hot, neon },
+		{ Vector3.new(0.9, 0.9, 7), CFrame.new(0, 0, 0), t.mid, neon, 0.7 },
+		{ Vector3.new(1.3, 0.2, 1.3), CFrame.new(0, 0, -4.1) * CFrame.Angles(0, math.pi / 4, 0), t.hot, neon },
+		{ Vector3.new(0.2, 1.3, 1.3), CFrame.new(0, 0, -4.1) * CFrame.Angles(math.pi / 4, 0, 0), t.hot, neon },
+	})
+	light(spear.parts[1], t.mid, 26, 5)
+	particles(spear.parts[1], { theme = t, size = { 0.6, 0 }, life = { 0.15, 0.35 }, speed = { 3, 10 }, rate = 100, bright = 4 })
+	animate(c.power.Wait, function(x)
+		local p = c.hand() - c.dir * 1 + UP * 0.7
+		spear.Set(CFrame.lookAt(p, p + (c.mid - p).Unit), math.max(0.05, math.min(1, x * 1.6)))
+	end)
+	task.wait(c.power.Wait)
+	fly(c.hand, c.mid, c.power.Travel, 0, function(cframe)
+		spear.Set(cframe)
+	end, function()
+		spear.Destroy()
+		boom(c.mid, t, 8, { smoke = false, shake = 1 })
+		for _ = 1, 9 do
+			bolt(c.mid, c.mid + randomUnit() * rand(6, 11), t, 0.25, rand(0.25, 0.7), 0.15)
+		end
+	end)
+end
+
+function R.Wind_Slash(c)
+	local t = THEMES.wind
+	task.wait(c.power.Wait)
+	for i = 1, c.power.Hits do
+		task.spawn(function()
+			local from = c.hand()
+			local far = (c.mid - from).Magnitude
+			local tilt = ({ 0.6, -0.6, 0 })[(i - 1) % 3 + 1]
+			slash(CFrame.lookAt(from, c.mid) * CFrame.Angles(0, 0, tilt) * CFrame.new(0, 0, 4), t, 5, c.power.Travel * 1.25, far * 1.2)
+			burst(from, { theme = t, size = { 2, 4 }, alpha = { 0.6, 1 }, life = { 0.2, 0.4 }, speed = { 4, 12 }, count = 8, glow = 0.4 })
+			task.wait(c.power.Travel)
+			local p = c.enemy()
+			slash(CFrame.lookAt(p + c.side * 0.1, p + c.dir) * CFrame.Angles(0, 0, tilt) * CFrame.new(0, 0, 3.4), t, 4.4, 0.3)
+			burst(p, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.3, 0.6 }, speed = { 14, 40 }, count = 26, stretch = 2.5, bright = 4 })
+			shake(p, 0.35)
+		end)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Tornado(c)
+	local t = THEMES.wind
+	gather(c.hands, t, 1.2, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	whirl(c.ground, t, 11, 22, c.length + 0.5, { color = ColorSequence.new(rgb(214, 236, 230), rgb(150, 176, 172)), pic = "smoke", glow = 0.15, bright = 1.3 })
+	orbiters(c.ground, 18, c.length + 0.4, 10, 20, function(i)
+		local s = rand(0.4, 1.3)
+		return newPart(Vector3.new(s, s * 0.7, s), CFrame.new(c.ground), if i % 3 == 0 then rgb(96, 150, 60) else rgb(124, 104, 82), if i % 3 == 0 then Enum.Material.Grass else slate, 0, c.length + 2)
+	end)
+	for _ = 1, c.power.Hits do
+		ring(c.ground, t, 3, 14, 0.5, 0.4)
+		shake(c.ground, 0.3)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Earth_Spikes(c)
+	local t = THEMES.earth
+	task.wait(c.power.Wait)
+	shake(c.feet, 0.7)
+	local from = c.feet + c.dir * 3
+	local n = math.clamp(math.floor((c.ground - from).Magnitude / 3), 2, 14)
+	for i = 1, n do
+		local p = from:Lerp(c.ground, i / (n + 1))
+		task.delay(i / n * c.power.Travel, function()
+			spikes(groundAt(p + UP * 2), THEMES.stone, 4, 3.4, slate, 1.8, 1)
+			burst(p, { theme = t, pic = "smoke", size = { 2, 4 }, alpha = { 0.5, 1 }, life = { 0.5, 0.9 }, speed = { 4, 10 }, count = 5, glow = 0, bright = 1 })
+		end)
+	end
+	task.wait(c.power.Travel)
+	spikes(c.ground, THEMES.stone, 15, 10, slate, 6, 1.5)
+	debris(c.ground + UP, THEMES.stone, 18, 1, 36)
+	burst(c.ground + UP, { theme = t, pic = "smoke", size = { 5, 10, 13 }, alpha = { 0.3, 0.6, 1 }, life = { 0.8, 1.5 }, speed = { 8, 18 }, drag = 2, count = 18, glow = 0, bright = 1 })
+	ring(c.ground, t, 3, 14, 0.5, 0.7)
+	shake(c.ground, 1.2)
+end
+
+function R.Rock_Throw(c)
+	local t = THEMES.earth
+	local rocks = {}
+	for i = 1, c.power.Hits do
+		local a = (i - (c.power.Hits + 1) / 2) * 2.7
+		local rock = newPart(Vector3.new(2.6, 2.2, 2.4), CFrame.new(c.feet), THEMES.stone.mid:Lerp(THEMES.stone.low, rand(0, 0.8)), slate, 0, 5)
+		rocks[i] = { part = rock, from = c.feet + c.side * a + c.dir * 1.5, up = 6.5 - math.abs(a) * 0.3 }
+		debris(rocks[i].from, THEMES.stone, 5, 0.4, 12)
+	end
+	burst(c.feet + c.dir, { theme = t, pic = "smoke", size = { 3, 6 }, alpha = { 0.4, 1 }, life = { 0.6, 1 }, speed = { 5, 12 }, count = 14, glow = 0, bright = 1 })
+	shake(c.feet, 0.5)
+	animate(c.power.Wait, function(x)
+		for i, r in rocks do
+			local e = 1 - (1 - x) ^ 3
+			r.part.CFrame = CFrame.new(r.from + UP * (r.up * e - 1.4)) * CFrame.Angles(x * 3 + i, x * 2, i)
+		end
+	end)
+	task.wait(c.power.Wait)
+	for _, r in rocks do
+		local start = r.part.Position
+		fly(function()
+			return start
+		end, c.mid + randomUnit() * 1.5, c.power.Travel, 1.5, function(cframe, x)
+			r.part.CFrame = cframe * CFrame.Angles(x * 12, 0, x * 5)
+		end, function()
+			local p = r.part.Position
+			r.part:Destroy()
+			debris(p, THEMES.stone, 9, 0.9, 30)
+			burst(p, { theme = t, pic = "smoke", size = { 3, 7, 8 }, alpha = { 0.3, 0.6, 1 }, life = { 0.6, 1.1 }, speed = { 5, 14 }, count = 9, glow = 0, bright = 1 })
+			flash(p, t, 4, 0.15)
+			shake(p, 0.6)
+		end)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Earthquake(c)
+	local t = THEMES.earth
+	task.wait(c.power.Wait)
+	boom(c.feet + UP, t, 7, { stones = THEMES.stone, smoke = rgb(150, 124, 96) })
+	for i = 1, c.power.Hits do
+		local r = 26 * i / c.power.Hits
+		ring(c.feet, t, r * 0.6, r + 3, 0.5, 1)
+		for j = 1, 3 + i do
+			local a = j / (3 + i) * 6.28 + i
+			local p = groundAt(c.feet + Vector3.new(math.cos(a) * r, 2, math.sin(a) * r))
+			local slab = newPart(Vector3.new(rand(3, 5), 1.4, rand(3, 5)), CFrame.new(p - UP), THEMES.stone.mid, slate, 0, 3)
+			local tilt = CFrame.Angles(rand(-0.5, 0.5), rand(0, 6), rand(-0.5, 0.5))
+			slab.CFrame = CFrame.new(p - UP * 2) * tilt
+			tween(slab, 0.18, { CFrame = CFrame.new(p + UP * 0.4) * tilt }, Enum.EasingStyle.Back)
+			task.delay(1.2, function()
+				if slab.Parent then
+					tween(slab, 0.5, { CFrame = CFrame.new(p - UP * 3) * tilt }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end
+			end)
+			debris(p, THEMES.stone, 3, 0.7, 20)
+			burst(p, { theme = t, pic = "smoke", size = { 2, 5 }, alpha = { 0.5, 1 }, life = { 0.6, 1.1 }, speed = { 3, 9 }, count = 3, glow = 0, bright = 1 })
+		end
+		shake(c.feet, 1)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Leaf_Storm(c)
+	local t = THEMES.leaf
+	gather(c.hands, t, 1.2, c.power.Wait)
+	task.wait(c.power.Wait)
+	for i = 1, c.power.Hits * 6 do
+		task.delay(i * c.power.Gap / 6, function()
+			local leaf = newPart(Vector3.new(0.8, 0.08, 1.4), CFrame.new(c.hands()), t.mid:Lerp(if i % 2 == 0 then t.hot else t.low, rand(0, 0.8)), neon, 0.05, 3)
+			local goal = c.mid + randomUnit() * 3
+			local a, wide = rand(0, 6.28), rand(1, 4)
+			fly(c.hands, goal, c.power.Travel * rand(0.8, 1.3), 0, function(cframe, x)
+				local k = math.sin(x * math.pi) * wide
+				leaf.CFrame = cframe * CFrame.new(math.cos(a + x * 9) * k, math.sin(a + x * 9) * k, 0) * CFrame.Angles(0, 0, x * 20)
+			end, function()
+				leaf:Destroy()
+				if i % 4 == 0 then
+					burst(goal, { theme = t, pic = "spark", size = { 0.4, 0 }, life = { 0.2, 0.5 }, speed = { 8, 24 }, count = 8, stretch = 2 })
+				end
+			end)
+		end)
+	end
+	task.wait(c.power.Travel)
+	orbiters(c.ground, 26, c.length, 6, 10, function(i)
+		return newPart(Vector3.new(0.8, 0.08, 1.3), CFrame.new(c.mid), if i % 2 == 0 then t.mid else t.hot, neon, 0.05, c.length + 2)
+	end)
+	task.wait(c.length)
+	boom(c.mid, t, 7, { smoke = false })
+end
+
+function R.Vine_Trap(c)
+	local t = THEMES.leaf
+	circle(c.ground, t, 7, c.power.Wait + 0.8)
+	task.wait(c.power.Wait + c.power.Travel * 0.5)
+	debris(c.ground, THEMES.earth, 14, 0.7, 22)
+	local vines = {}
+	for i = 1, 7 do
+		local list = {}
+		for j = 1, 12 do
+			list[j] = newPart(Vector3.one, CFrame.new(c.ground), rgb(66, 130, 44):Lerp(rgb(40, 84, 30), rand(0, 1)), Enum.Material.Grass, 0, c.length + 3)
+		end
+		vines[i] = { list = list, a = i / 7 * 6.28 }
+	end
+	animate(c.length + 0.9, function(x)
+		local s = x * (c.length + 0.9)
+		local grow = math.min(1, s / 0.3) * math.clamp((c.length + 0.9 - s) / 0.4, 0, 1)
+		for _, v in vines do
+			local last
+			for j = 0, 12 do
+				local k = j / 12 * grow
+				local a = v.a + k * 3.6
+				local r = 5.4 * (1 - k) ^ 0.8 + 1.7 + math.sin(s * 3 + k * 6 + v.a) * 0.2
+				local p = c.ground + Vector3.new(math.cos(a) * r, k * 7 - 0.4, math.sin(a) * r)
+				if last and (p - last).Magnitude > 1e-3 then
+					local w = 0.95 * (1 - j / 15)
+					v.list[j].Size = Vector3.new(w, w, (p - last).Magnitude * 1.25)
+					v.list[j].CFrame = CFrame.lookAt((p + last) / 2, p)
+				end
+				last = p
+			end
+		end
+	end, function()
+		for _, v in vines do
+			for _, part in v.list do
+				part:Destroy()
+			end
+		end
+		burst(c.mid, { theme = t, size = { 0.8, 0 }, life = { 0.5, 1 }, speed = { 6, 18 }, count = 40, pull = UP * -14 })
+	end)
+	task.wait(c.power.Travel * 0.5)
+	for _ = 1, c.power.Hits do
+		burst(c.mid, { theme = t, pic = "shine", size = { 0.7, 0 }, life = { 0.4, 0.8 }, speed = { 5, 12 }, count = 10 })
+		shake(c.ground, 0.25)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Healing_Light(c)
+	local t, g = THEMES.leaf, THEMES.gold
+	gather(c.hands, t, 1.4, c.power.Wait)
+	circle(c.feet, t, c.power.Radius * 0.55, c.power.Wait + c.length + 0.6)
+	task.wait(c.power.Wait)
+	outline(c.model, t.mid, c.length, 0.6)
+	local area = newPart(Vector3.new(c.power.Radius, 1, c.power.Radius), CFrame.new(c.feet), t.mid, neon, 1, c.length + 3)
+	light(area, t.mid, 34, 3)
+	particles(area, { theme = t, pic = "shine", size = { 0.3, 0.9, 0 }, life = { 0.8, 1.5 }, speed = { 5, 12 }, spread = 6, rate = 70 })
+	particles(area, { theme = g, pic = "glow", size = { 0.4, 0.8, 0 }, life = { 1, 1.6 }, speed = { 4, 9 }, spread = 4, rate = 34 })
+	for i = 1, c.power.Hits do
+		ring(c.feet, if i % 2 == 0 then g else t, 1, c.power.Radius * 0.7, 0.8, 0.5)
+		-- little plus signs fly up
+		for _ = 1, 5 do
+			local p = c.feet + Vector3.new(rand(-5, 5), rand(0, 2), rand(-5, 5))
+			local plus = shape({ { Vector3.new(1, 0.3, 0.3), CFrame.identity, t.mid, neon }, { Vector3.new(0.3, 1, 0.3), CFrame.identity, t.mid, neon } }, 2)
+			animate(1, function(x)
+				plus.Set(CFrame.new(p + UP * x * 6) * CFrame.Angles(0, x * 4, 0), 0.4 + math.sin(x * math.pi) * 0.8, x ^ 3)
+			end, plus.Destroy)
+		end
+		task.wait(c.power.Gap)
+	end
+	stop(area, 1.8)
+end
+
+function R.Holy_Pillar(c)
+	local t = THEMES.gold
+	gather(c.hands, t, 1.5, c.power.Wait, c.feet)
+	circle(c.ground, t, 8, c.power.Wait + 1.6)
+	circle(c.ground + UP * 34, t, 10, c.power.Wait + 1.4)
+	task.wait(c.power.Wait + c.power.Travel * 0.7)
+	local pillars = {}
+	for i, l in { { 3, t.hot, 0 }, { 6, t.mid, 0.45 }, { 9, t.mid, 0.78 } } do
+		local part = newPart(Vector3.new(60, 0.2, 0.2), CFrame.new(c.ground + UP * 29) * CFrame.Angles(0, 0, math.pi / 2), l[2], neon, l[3], 3)
+		part.Shape = Enum.PartType.Cylinder
+		tween(part, 0.14, { Size = Vector3.new(60, l[1], l[1]) }, Enum.EasingStyle.Back)
+		pillars[i] = part
+	end
+	task.wait(c.power.Travel * 0.3)
+	boom(c.ground + UP * 2, t, 10, { smoke = false, shake = 1.3 })
+	burst(c.ground, { theme = t, pic = "shine", size = { 0.6, 1.2, 0 }, life = { 0.8, 1.6 }, speed = { 14, 40 }, spread = 16, count = 60 })
+	task.wait(0.6)
+	for _, part in pillars do
+		tween(part, 0.4, { Size = Vector3.new(60, 0.05, 0.05), Transparency = 1 })
+	end
+end
+
+function R.Light_Arrows(c)
+	local t = THEMES.gold
+	gather(c.hands, t, 1.3, c.power.Wait)
+	circle(c.ground + UP * 30, t, 11, c.power.Wait + c.length + 0.6)
+	circle(c.ground, t, 9, c.power.Wait + c.length + 0.6)
+	task.wait(c.power.Wait)
+	for i = 1, c.power.Hits * 3 do
+		task.delay(i * c.power.Gap / 3, function()
+			local a, r = rand(0, 6.28), 9 * math.sqrt(rand(0, 1))
+			local goal = c.ground + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			local arrow = shape({
+				{ Vector3.new(0.2, 0.2, 4.4), CFrame.new(0, 0, 0), t.hot, neon },
+				{ Vector3.new(0.9, 0.12, 0.9), CFrame.new(0, 0, -2.3) * CFrame.Angles(0, math.pi / 4, 0), t.mid, neon },
+				{ Vector3.new(1, 0.08, 0.9), CFrame.new(0, 0, 2), t.mid, neon, 0.3 },
+				{ Vector3.new(0.5, 0.5, 4), CFrame.new(0, 0, 0.5), t.mid, neon, 0.75 },
+			}, 3)
+			fly(function()
+				return goal + UP * 30 - c.dir * 5
+			end, goal + UP * 1.6, c.power.Travel, 0, function(cframe)
+				arrow.Set(cframe)
+			end, function()
+				burst(goal, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.3, 0.6 }, speed = { 10, 30 }, count = 12, stretch = 2, bright = 4 })
+				flash(goal, t, 3, 0.18)
+				if i % 3 == 0 then
+					ring(goal, t, 0.5, 4, 0.35, 0.3)
+					shake(goal, 0.25)
+				end
+				task.delay(0.5, arrow.Destroy)
+			end)
+		end)
+	end
+end
+
+function R.Magic_Shield(c)
+	local t = THEMES.blue
+	gather(c.hands, t, 1.2, c.power.Wait)
+	task.wait(c.power.Wait)
+	local seconds = c.power.Shield
+	local ball = newBall(c.root.Position, 1, t.mid, Enum.Material.ForceField, 0, seconds + 1)
+	light(ball, t.mid, 22, 3)
+	tween(ball, 0.35, { Size = Vector3.one * 10 }, Enum.EasingStyle.Back)
+	flash(c.root.Position, t, 9, 0.3)
+	ring(c.feet, t, 2, 9, 0.5, 0.5)
+	-- six plates turn around you
+	local list = {}
+	for i = 1, 6 do
+		table.insert(list, { Vector3.new(3, 3.6, 0.16), CFrame.Angles(0, i / 6 * math.pi * 2, 0) * CFrame.new(0, 0, -5.4), t.mid, glass, 0.45 })
+		table.insert(list, { Vector3.new(3.2, 0.12, 0.2), CFrame.Angles(0, i / 6 * math.pi * 2, 0) * CFrame.new(0, 1.8, -5.4), t.hot, neon, 0 })
+		table.insert(list, { Vector3.new(3.2, 0.12, 0.2), CFrame.Angles(0, i / 6 * math.pi * 2, 0) * CFrame.new(0, -1.8, -5.4), t.hot, neon, 0 })
+	end
+	local plates = shape(list, seconds + 1)
+	animate(seconds, function(x)
+		if c.root.Parent then
+			ball.CFrame = CFrame.new(c.root.Position)
+			plates.Set(CFrame.new(c.root.Position) * CFrame.Angles(0, os.clock() * 1.4, 0), math.min(1, x * seconds * 4), math.clamp((x - 0.94) / 0.06, 0, 1))
+		end
+	end, function()
+		plates.Destroy()
+		tween(ball, 0.25, { Size = Vector3.one * 13, Transparency = 1 })
+		stop(ball, 0.4)
+	end)
+end
+
+function R.Shadow_Ball(c)
+	local t = THEMES.dark
+	gather(c.hand, t, 1.6, c.power.Wait)
+	task.wait(c.power.Wait)
+	shoot(c, t, 2.8, 0.6, 8, { color = rgb(16, 2, 34), material = Enum.Material.SmoothPlastic, smoke = rgb(44, 14, 70) })
+end
+
+function R.Black_Hole(c)
+	local t = THEMES.dark
+	gather(c.hands, t, 1.5, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	local center = c.ground + UP * 7
+	local hole = newBall(center, 0.4, rgb(0, 0, 0), Enum.Material.SmoothPlastic, 0, c.length + 3)
+	local rim = newBall(center, 0.5, t.mid, Enum.Material.ForceField, 0, c.length + 3)
+	light(hole, t.mid, 40, 5)
+	particles(hole, { theme = t, pic = "swirl", size = { 17, 5 }, alpha = { 1, 0.3, 0.7 }, life = { 0.4, 0.6 }, rate = 22, lock = true, spin = 420 })
+	particles(hole, { theme = t, pic = "implode", size = { 24, 2 }, alpha = { 1, 0.5, 1 }, life = { 0.4, 0.6 }, rate = 14, lock = true })
+	local size = 6.5
+	tween(hole, 0.4, { Size = Vector3.one * size }, Enum.EasingStyle.Back)
+	tween(rim, 0.4, { Size = Vector3.one * size * 1.25 }, Enum.EasingStyle.Back)
+	-- stones fall into the hole
+	local seconds = c.power.Travel + c.length
+	local stones = {}
+	for i = 1, 26 do
+		stones[i] = { part = newPart(Vector3.one * rand(0.4, 1.4), CFrame.new(center), if i % 3 == 0 then t.mid else THEMES.stone.low, if i % 3 == 0 then neon else slate, 0, seconds + 2), a = rand(0, 6.28), k = rand(0, 1), h = rand(-0.4, 0.4) }
+	end
+	animate(seconds, function(x, _)
+		for _, s in stones do
+			local k = (s.k + x * seconds * 0.8) % 1
+			local r = 17 * (1 - k) ^ 0.8
+			local a = s.a + k * 9
+			s.part.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * r, s.h * r + math.sin(a) * r * 0.2, math.sin(a) * r)) * CFrame.Angles(a, a * 2, 0)
+			s.part.Transparency = math.max(0, 1 - k * 5)
+		end
+		rim.CFrame = CFrame.new(center) * CFrame.Angles(os.clock() * 2, os.clock() * 3, 0)
+	end, function()
+		for _, s in stones do
+			s.part:Destroy()
+		end
+		tween(hole, 0.12, { Size = Vector3.one * 0.3 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.wait(0.12)
+		hole.Transparency = 1
+		rim:Destroy()
+		stop(hole, 0.8)
+		boom(center, t, 15, { smoke = rgb(44, 14, 70), stones = THEMES.stone, shake = 1.7 })
+	end)
+end
+
+function R.Shadow_Claws(c)
+	local t = THEMES.blood
+	task.wait(c.power.Wait)
+	for i = 1, c.power.Hits do
+		local p = c.enemy()
+		local tilt = ({ 0.7, -0.7, 0.1 })[(i - 1) % 3 + 1]
+		for j = -1, 1 do
+			slash(CFrame.lookAt(p, p + c.dir) * CFrame.Angles(0, 0, tilt) * CFrame.new(0, j * 1.3, 3.6), t, 5, 0.34)
+		end
+		burst(p, { theme = t, pic = "spark", size = { 0.6, 0 }, life = { 0.3, 0.6 }, speed = { 14, 38 }, count = 26, stretch = 2.5, bright = 4 })
+		burst(p, { theme = THEMES.dark, size = { 2, 4, 5 }, alpha = { 0.4, 0.6, 1 }, life = { 0.5, 0.9 }, speed = { 3, 9 }, count = 9, glow = 0.2 })
+		shake(p, 0.6)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Poison_Cloud(c)
+	local t = THEMES.toxic
+	gather(c.hand, t, 1.3, c.power.Wait)
+	task.wait(c.power.Wait)
+	shoot(c, t, 1.8, 3, 5, { smoke = rgb(96, 150, 50) })
+	task.wait(c.power.Travel)
+	local area = newPart(Vector3.new(16, 4, 16), CFrame.new(c.ground + UP * 2), t.mid, neon, 1, c.length + 4)
+	light(area, t.mid, 32, 3)
+	particles(area, { theme = t, size = { 4, 8, 10 }, alpha = { 1, 0.55, 1 }, life = { 1.2, 2 }, speed = { 1, 4 }, rate = 30, glow = 0.3, bright = 1.4, pull = UP * 1.5 })
+	particles(area, { theme = t, pic = "glow", size = { 0.4, 1, 0 }, life = { 0.7, 1.2 }, speed = { 2, 5 }, rate = 30, pull = UP * 5 })
+	for i = 1, c.power.Hits do
+		for _ = 1, 3 do
+			local p = c.ground + Vector3.new(rand(-7, 7), 0, rand(-7, 7))
+			local bubble = newBall(p, 0.3, t.mid, glass, 0.25, 2)
+			local size = rand(0.8, 2)
+			tween(bubble, 0.5, { Size = Vector3.one * size, CFrame = CFrame.new(p + UP * rand(1, 3.5)) }, Enum.EasingStyle.Sine)
+			task.delay(0.5, function()
+				if bubble.Parent then
+					burst(bubble.Position, { theme = t, pic = "spark", size = { 0.3, 0 }, life = { 0.2, 0.4 }, speed = { 6, 14 }, count = 7 })
+					bubble:Destroy()
+				end
+			end)
+		end
+		if i % 2 == 0 then
+			ring(c.ground, t, 3, 11, 0.7, 0.3)
+		end
+		task.wait(c.power.Gap)
+	end
+	stop(area, 2.2)
+end
+
+function R.Energy_Beam(c)
+	local t = THEMES.blue
+	gather(c.hands, t, 2.6, c.power.Wait, c.feet)
+	for i = 1, 5 do
+		task.delay(i * c.power.Wait / 6, function()
+			local p = c.hands()
+			bolt(p, p + randomUnit() * 5, t, 0.16, 0.2, 0.2)
+		end)
+	end
+	task.wait(c.power.Wait)
+	flash(c.hands(), t, 8, 0.3)
+	ring(c.feet, t, 1, 12, 0.6, 0.8)
+	beam(c.hands, c.enemy, t, 4.4, c.power.Travel + c.length + 0.2)
+	debris(c.feet, THEMES.stone, 12, 0.7, 24)
+	for _ = 1, c.power.Hits do
+		local p = c.enemy()
+		dome(p, t, 13, 0.3)
+		shake(p, 0.7)
+		shake(c.feet, 0.4)
+		task.wait(c.power.Gap)
+	end
+	boom(c.enemy(), t, 14, { stones = THEMES.stone, smoke = rgb(80, 90, 120), shake = 1.6 })
+end
+
+function R.Power_Aura(c)
+	local t = THEMES.gold
+	gather(function()
+		return c.root.Position
+	end, t, 2, c.power.Wait)
+	task.wait(c.power.Wait)
+	local seconds = c.power.Boost
+	boom(c.root.Position, t, 8, { smoke = false, stones = THEMES.stone })
+	outline(c.model, t.mid, seconds, 0.75)
+	local base = newPart(Vector3.new(3.4, 0.4, 3.4), CFrame.new(c.feet), t.mid, neon, 1, seconds + 2)
+	light(base, t.mid, 26, 4)
+	particles(base, { theme = t, pic = "fire", size = { 2.8, 2.2, 0 }, alpha = { 0.55, 0.65, 1 }, life = { 0.4, 0.7 }, speed = { 10, 18 }, spread = 7, rate = 60 })
+	particles(base, { theme = t, pic = "spark", size = { 0.3, 0 }, life = { 0.5, 1 }, speed = { 8, 20 }, spread = 22, rate = 34, bright = 5 })
+	animate(seconds, function()
+		if c.root.Parent then
+			base.CFrame = CFrame.new(c.root.Position - UP * 2.6)
+		end
+	end, function()
+		stop(base, 1)
+	end)
+	for i = 1, math.floor(seconds / 0.6) do
+		if not c.root.Parent then
+			break
+		end
+		ring(groundAt(c.root.Position), t, 1, 5.5, 0.5, 0.3)
+		if i % 2 == 0 then
+			local p = c.root.Position
+			bolt(p + randomUnit() * 2, p + randomUnit() * 5, t, 0.12, 0.2, 0.2)
+		end
+		task.wait(0.6)
+	end
+end
+
+-- moves your own character to the enemy (every player moves only the own body)
+local function dash(c, behind)
+	local player = Players.LocalPlayer
+	if not player or player.Character ~= c.model or not c.root.Parent then
+		return
+	end
+	local from = c.root.Position
+	local goal = Vector3.new(c.mid.X, from.Y, c.mid.Z) + c.dir * (if behind then 5 else -5)
+	local ignore = { c.model, home() }
+	if c.target then
+		table.insert(ignore, c.target)
+	end
+	rayParams.FilterDescendantsInstances = ignore
+	local wall = workspace:Raycast(from, goal - from, rayParams)
+	if wall then
+		-- never go through a wall
+		goal = Vector3.new(wall.Position.X, from.Y, wall.Position.Z) - c.dir * 3
+	end
+	local seconds = c.power.Travel
+	local look = if behind then -c.dir else c.dir
+	if behind then
+		c.model:PivotTo(CFrame.lookAt(goal, goal + look))
+		c.root.AssemblyLinearVelocity = Vector3.zero
+		return
+	end
+	animate(seconds, function(x)
+		if c.root.Parent then
+			local p = from:Lerp(goal, x)
+			c.root.CFrame = CFrame.lookAt(p, p + look)
+			c.root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end)
+end
+
+function R.Mega_Punch(c)
+	local t = THEMES.fire
+	gather(c.hand, t, 1.8, c.power.Wait)
+	task.wait(c.power.Wait)
+	burst(c.feet, { theme = THEMES.earth, pic = "smoke", size = { 3, 6 }, alpha = { 0.4, 1 }, life = { 0.5, 0.9 }, speed = { 6, 16 }, count = 14, glow = 0, bright = 1 })
+	ring(c.feet, t, 1, 8, 0.4, 0.5)
+	local trail = newPoint(c.hand(), 2)
+	light(trail, t.mid, 24, 5)
+	particles(trail, { theme = t, size = { 3, 2, 0 }, life = { 0.3, 0.5 }, speed = { 0, 4 }, rate = 160 })
+	animate(c.power.Travel + 0.15, function()
+		trail.CFrame = CFrame.new(c.hand())
+	end, function()
+		stop(trail, 0.8)
+	end)
+	dash(c, false)
+	task.wait(c.power.Travel)
+	local p = c.enemy()
+	boom(p, t, 10, { stones = THEMES.stone, shake = 1.7 })
+	-- rings of air behind the enemy
+	for i = 1, 3 do
+		local pieces = {}
+		for j = 1, 20 do
+			table.insert(pieces, { Vector3.new(0.33, 0.04, 0.05), CFrame.Angles(0, j / 20 * math.pi * 2, 0) * CFrame.new(0, 0, 1), t.hot, neon, 0.2 })
+		end
+		local air = shape(pieces, 2)
+		task.delay(i * 0.06, function()
+			animate(0.4, function(x)
+				local q = p + c.dir * (i * 3 + x * 5)
+				air.Set(CFrame.lookAt(q, q + c.dir) * CFrame.Angles(math.pi / 2, 0, 0), 2 + x * 6, x)
+			end, air.Destroy)
+		end)
+	end
+end
+
+function R.Sword_Dance(c)
+	local t = THEMES.blue
+	local sword = swordShape(t.mid, rgb(220, 226, 240), 4.4)
+	local seconds = c.power.Wait + c.power.Travel + c.length + 0.6
+	animate(seconds, function(x)
+		-- the blade turns around you
+		local a = os.clock() * 13
+		local p = c.root.Position + Vector3.new(math.cos(a) * 3.4, 0.6 + math.sin(a * 0.5), math.sin(a) * 3.4)
+		sword.Set(CFrame.lookAt(p, p + Vector3.new(math.cos(a), 0.2, math.sin(a))), math.min(1, x * 6), math.clamp((x - 0.9) / 0.1, 0, 1))
+	end, sword.Destroy)
+	task.wait(c.power.Wait + c.power.Travel)
+	for i = 1, c.power.Hits do
+		local p = c.enemy()
+		slash(CFrame.lookAt(p, p + c.dir) * CFrame.Angles(rand(-0.3, 0.3), rand(-0.5, 0.5), i * 2.2) * CFrame.new(0, 0, 4), t, 5.6, 0.28)
+		burst(p, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.2, 0.5 }, speed = { 16, 44 }, count = 16, stretch = 2.5, bright = 4 })
+		shake(p, 0.4)
+		task.wait(c.power.Gap)
+	end
+	local p = c.enemy()
+	for _, tilt in { 0.8, -0.8 } do
+		slash(CFrame.lookAt(p, p + c.dir) * CFrame.Angles(0, 0, tilt) * CFrame.new(0, 0, 5), t, 9, 0.45)
+	end
+	boom(p, t, 9, { smoke = false, shake = 1.2 })
+end
+
+function R.Sword_Rain(c)
+	local t = THEMES.gold
+	gather(c.hands, t, 1.2, c.power.Wait)
+	local n = c.power.Hits
+	local back = c.root.Position - c.dir * 3
+	for i = 1, n do
+		local a = (i - (n + 1) / 2) / n * 3.6
+		local p = back + c.side * a * 4.4 + UP * (6 + math.cos(a) * 5)
+		local wait = c.power.Wait + (i - 1) * c.power.Gap
+		circle(p, t, 1.7, wait + 0.5, (c.mid - p).Unit)
+		local sword = swordShape(t.hot, t.low, 4)
+		local look = CFrame.lookAt(p, c.mid)
+		animate(wait, function(x)
+			sword.Set(look * CFrame.new(0, 0, 3 - 3 * math.min(1, x * 1.5)), math.clamp(x * 2, 0.05, 1))
+		end, function()
+			local goal = c.enemy() + randomUnit() * 2.4
+			fly(function()
+				return p
+			end, goal, c.power.Travel, 0, function(cframe)
+				sword.Set(cframe)
+			end, function()
+				flash(goal, t, 4, 0.18)
+				burst(goal, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.3, 0.6 }, speed = { 14, 40 }, count = 16, stretch = 2.5, bright = 4 })
+				shake(goal, 0.4)
+				task.delay(0.35, sword.Destroy)
+			end)
+		end)
+	end
+	task.wait(c.power.Wait + c.power.Travel + c.length)
+	boom(c.enemy(), t, 9, { smoke = false })
+end
+
+function R.Star_Shower(c)
+	local t = THEMES.star
+	gather(c.hands, t, 1.4, c.power.Wait, c.feet)
+	circle(c.ground, t, 10, c.power.Wait + c.length + 0.6)
+	task.wait(c.power.Wait)
+	for i = 1, c.power.Hits * 2 do
+		task.delay(i * c.power.Gap / 2, function()
+			local a, r = rand(0, 6.28), 10 * math.sqrt(rand(0, 1))
+			local goal = c.ground + Vector3.new(math.cos(a) * r, 0.5, math.sin(a) * r)
+			local color = RAINBOW[i % #RAINBOW + 1]
+			local list = {}
+			for j = 0, 4 do
+				table.insert(list, { Vector3.new(0.75, 1.5, 0.4), CFrame.Angles(0, 0, j / 5 * math.pi * 2) * CFrame.new(0, 0.7, 0), color:Lerp(rgb(255, 255, 255), 0.45), neon })
+			end
+			local star = shape(list, 3)
+			particles(star.parts[1], { color = colors(rgb(255, 255, 255), color, t.low), pic = "shine", size = { 1.8, 0.8, 0 }, life = { 0.3, 0.6 }, rate = 90, bright = 3 })
+			fly(function()
+				return goal + UP * 44 - c.dir * 20
+			end, goal, c.power.Travel, 0, function(cframe, x)
+				star.Set(CFrame.new(cframe.Position) * CFrame.Angles(0, x * 6, x * 12), 1.2)
+			end, function()
+				star.Destroy()
+				local own = { hot = rgb(255, 255, 255), mid = color, low = t.low, pic = "star" }
+				flash(goal, own, 5, 0.25)
+				ring(goal, own, 0.5, 5, 0.4, 0.4)
+				burst(goal, { theme = own, pic = "shine", size = { 0.9, 0 }, life = { 0.4, 0.8 }, speed = { 8, 26 }, count = 16, drag = 2 })
+				shake(goal, 0.35)
+			end)
+		end)
+	end
+end
+
+function R.Time_Stop(c)
+	local t = THEMES.gold
+	gather(c.hands, t, 1.2, c.power.Wait)
+	task.wait(c.power.Wait)
+	local seconds = c.power.Freeze
+	dome(c.root.Position, t, 70, 0.7)
+	outline(c.target, rgb(150, 160, 190), seconds, 0.35)
+	-- a big clock behind the enemy
+	local list = {}
+	for i = 1, 32 do
+		table.insert(list, { Vector3.new(1.62, 0.3, 0.3), CFrame.Angles(0, 0, i / 32 * math.pi * 2) * CFrame.new(0, 8, 0), t.mid, neon, 0.05 })
+	end
+	for i = 1, 12 do
+		table.insert(list, { Vector3.new(if i % 3 == 0 then 0.5 else 0.25, if i % 3 == 0 then 1.7 else 1, 0.3), CFrame.Angles(0, 0, i / 12 * math.pi * 2) * CFrame.new(0, 6.7, 0), t.hot, neon, 0 })
+	end
+	local clock = shape(list, seconds + 1)
+	local long = shape({ { Vector3.new(0.4, 6, 0.3), CFrame.new(0, 2.8, 0), t.hot, neon } }, seconds + 1)
+	local short = shape({ { Vector3.new(0.55, 4, 0.3), CFrame.new(0, 1.8, 0), t.hot, neon } }, seconds + 1)
+	local p = c.mid + c.dir * 4 + UP * 3
+	local look = CFrame.lookAt(p, p - c.dir)
+	light(clock.parts[1], t.mid, 30, 3)
+	animate(seconds, function(x)
+		local size = math.min(1, x * seconds * 4)
+		local fade = math.clamp((x - 0.93) / 0.07, 0, 1)
+		-- the hands turn quickly, then they stand still
+		local turn = -12 * (1 - (1 - math.min(1, x * 2.2)) ^ 3)
+		clock.Set(look, math.max(0.05, size), fade)
+		long.Set(look * CFrame.Angles(0, 0, turn), math.max(0.05, size), fade)
+		short.Set(look * CFrame.Angles(0, 0, turn / 12 + 1), math.max(0.05, size), fade)
+	end, function()
+		clock.Destroy()
+		long.Destroy()
+		short.Destroy()
+		boom(c.enemy(), t, 8, { smoke = false })
+	end)
+end
+
+function R.Portal_Strike(c)
+	local t = THEMES.pink
+	local dark = THEMES.dark
+	local function portal(position, look, seconds)
+		circle(position, t, 3.6, seconds, look)
+		local gate = newPoint(position, seconds + 1)
+		light(gate, t.mid, 24, 4)
+		particles(gate, { theme = dark, pic = "swirl", color = colors(t.hot, t.mid, dark.low), size = { 7, 6 }, alpha = { 1, 0.15, 1 }, life = { 0.4, 0.6 }, rate = 16, lock = true, spin = 400 })
+		particles(gate, { theme = t, pic = "spark", size = { 0.4, 0 }, life = { 0.3, 0.6 }, speed = { 8, 18 }, rate = 50, bright = 4 })
+		task.delay(seconds, stop, gate, 0.8)
+	end
+	portal(c.root.Position + c.dir * 3, c.dir, c.power.Wait + 0.5)
+	task.wait(c.power.Wait)
+	portal(c.mid + c.dir * 6 + UP, -c.dir, c.power.Travel + c.length + 0.4)
+	dash(c, true)
+	task.wait(c.power.Travel)
+	for i = 1, c.power.Hits do
+		local p = c.enemy()
+		local a = i * 2.1
+		portal(p + Vector3.new(math.cos(a) * 7, 1.5, math.sin(a) * 7), -Vector3.new(math.cos(a), 0, math.sin(a)), 0.6)
+		slash(CFrame.lookAt(p, p + Vector3.new(math.cos(a), 0, math.sin(a))) * CFrame.Angles(0, 0, a) * CFrame.new(0, 0, 3.6), t, 5.4, 0.3)
+		flash(p, t, 6, 0.2)
+		burst(p, { theme = t, pic = "spark", size = { 0.6, 0 }, life = { 0.3, 0.6 }, speed = { 16, 44 }, count = 26, stretch = 2.5, bright = 4 })
+		shake(p, 0.7)
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Sound_Wave(c)
+	local t = THEMES.pink
+	gather(function()
+		return c.root.Position + UP * 1.6 + c.dir * 1.2
+	end, t, 1.1, c.power.Wait)
+	task.wait(c.power.Wait)
+	for i = 1, c.power.Hits * 2 do
+		local color = RAINBOW[(i + 4) % #RAINBOW + 1]:Lerp(t.mid, 0.6)
+		local list = {}
+		for j = 1, 26 do
+			local a = j / 26 * math.pi * 2
+			table.insert(list, { Vector3.new(0.25, 0.05, 0.06 + 0.05 * math.abs(math.sin(a * 6))), CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 1 + 0.05 * math.sin(a * 12)), color, neon, 0.1 })
+		end
+		local wave = shape(list, 3)
+		local from = c.root.Position + UP * 1.6 + c.dir * 1.5
+		local far = math.max(14, (c.mid - from).Magnitude + 6)
+		local look = CFrame.lookAt(from, from + (c.mid - from).Unit)
+		animate(0.55, function(x)
+			wave.Set(look * CFrame.new(0, 0, -far * x) * CFrame.Angles(math.pi / 2, 0, 0), 1 + x * 6.5, x ^ 2)
+		end, wave.Destroy)
+		if i % 2 == 0 then
+			local p = c.enemy()
+			dome(p, t, 9, 0.3)
+			burst(p, { theme = t, pic = "shine", size = { 0.8, 0 }, life = { 0.3, 0.6 }, speed = { 10, 26 }, count = 10 })
+			shake(p, 0.7)
+		end
+		task.wait(c.power.Gap / 2)
+	end
+end
+
+local function heartShape(color, life)
+	return shape({
+		{ Vector3.new(1, 1, 0.4), CFrame.Angles(0, 0, math.pi / 4), color, neon },
+		{ Vector3.new(0.4, 1, 1), CFrame.new(-0.36, 0.36, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0), color, neon, 0, Enum.PartType.Cylinder },
+		{ Vector3.new(0.4, 1, 1), CFrame.new(0.36, 0.36, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0), color, neon, 0, Enum.PartType.Cylinder },
+	}, life or 3)
+end
+
+function R.Love_Beam(c)
+	local t = THEMES.pink
+	gather(c.hands, t, 1.5, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	local seconds = c.power.Travel + c.length + 0.2
+	beam(c.hands, c.enemy, t, 1.8, seconds)
+	for i = 1, math.floor(seconds / 0.07) do
+		local heart = heartShape(t.mid:Lerp(t.hot, rand(0, 0.6)), 3)
+		local a = i * 0.9
+		fly(c.hands, c.enemy(), 0.5, 0, function(cframe, x)
+			heart.Set(cframe * CFrame.new(math.cos(a + x * 7) * 2.2, math.sin(a + x * 7) * 2.2, 0) * CFrame.Angles(0, math.pi / 2, 0), 0.9)
+		end, function()
+			local p = c.enemy() + randomUnit() * 2.4
+			animate(0.8, function(x)
+				heart.Set(CFrame.new(p + UP * x * 6) * CFrame.Angles(0, x * 5, 0), 1.1, x ^ 2)
+			end, heart.Destroy)
+		end)
+		task.wait(0.07)
+	end
+	boom(c.enemy(), t, 8, { smoke = false })
+end
+
+function R.Rainbow_Blast(c)
+	local t = THEMES.star
+	gather(c.hands, t, 2.4, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	flash(c.hands(), t, 8, 0.3)
+	beam(c.hands, c.enemy, t, 4.8, c.power.Travel + c.length + 0.2, true)
+	for i = 1, c.power.Hits do
+		local color = RAINBOW[i % #RAINBOW + 1]
+		local own = { hot = rgb(255, 255, 255), mid = color, low = color, pic = "star" }
+		local p = c.enemy()
+		ring(c.ground, own, 2, 12, 0.5, 0.7)
+		dome(p, own, 13, 0.35)
+		burst(p, { theme = own, pic = "shine", size = { 1, 0 }, life = { 0.4, 0.8 }, speed = { 14, 36 }, count = 16, drag = 2 })
+		shake(p, 0.6)
+		task.wait(c.power.Gap)
+	end
+	for i, color in RAINBOW do
+		local own = { hot = rgb(255, 255, 255), mid = color, low = color, pic = "star" }
+		task.delay(i * 0.04, ring, c.ground, own, 2, 12 + i * 2.4, 0.8, 0.9)
+	end
+	boom(c.enemy(), t, 13, { smoke = false, shake = 1.5 })
+end
+
+function R.Wolf_Spirits(c)
+	local t = THEMES.ice
+	gather(c.hand, t, 1.3, c.power.Wait, c.feet)
+	task.wait(c.power.Wait * 0.6)
+	local n = c.power.Hits
+	for i = 1, n do
+		task.delay((i - 1) * c.power.Gap, function()
+			local s = (i - (n + 1) / 2) * 3.2
+			local from = c.feet + c.side * s - c.dir * 2
+			local ghost = Enum.Material.ForceField
+			local wolf = shape({
+				{ Vector3.new(1.3, 1.3, 3), CFrame.new(0, 2, 0), t.mid, neon, 0.35 },
+				{ Vector3.new(1.6, 1.6, 1.4), CFrame.new(0, 2.2, -1), t.hot, neon, 0.45 },
+				{ Vector3.new(1.1, 1, 1.1), CFrame.new(0, 3, -2.1), t.hot, neon, 0.3 },
+				{ Vector3.new(0.6, 0.5, 0.9), CFrame.new(0, 2.8, -2.9), t.hot, neon, 0.3 },
+				{ Vector3.new(0.25, 0.5, 0.2), CFrame.new(0.35, 3.7, -1.9), t.mid, neon, 0.3 },
+				{ Vector3.new(0.25, 0.5, 0.2), CFrame.new(-0.35, 3.7, -1.9), t.mid, neon, 0.3 },
+				{ Vector3.new(0.45, 0.45, 1.9), CFrame.new(0, 2.7, 2.2) * CFrame.Angles(0.5, 0, 0), t.mid, neon, 0.4 },
+				{ Vector3.new(0.2, 0.16, 0.1), CFrame.new(0.3, 3.15, -2.68), rgb(255, 255, 255), neon, 0 },
+				{ Vector3.new(0.2, 0.16, 0.1), CFrame.new(-0.3, 3.15, -2.68), rgb(255, 255, 255), neon, 0 },
+				{ Vector3.new(2.4, 2.6, 5), CFrame.new(0, 2, -0.3), t.mid, ghost, 0.2, ballShape },
+			}, 5)
+			local legs = {}
+			for j = 1, 4 do
+				legs[j] = shape({ { Vector3.new(0.4, 1.6, 0.4), CFrame.new(0, -0.7, 0), t.mid, neon, 0.35 } }, 5)
+			end
+			light(wolf.parts[1], t.mid, 16, 3)
+			particles(wolf.parts[1], { theme = t, pic = "smoke", size = { 2, 1.4, 0 }, alpha = { 0.6, 0.8, 1 }, life = { 0.3, 0.6 }, speed = { 0, 2 }, rate = 50 })
+			local goal = Vector3.new(c.mid.X, c.ground.Y, c.mid.Z) + c.dir * 7 + c.side * s * 0.3
+			local seconds = (c.power.Wait * 0.4 + c.power.Travel) * 1.25
+			animate(seconds, function(x)
+				local p = from:Lerp(goal, x)
+				local gallop = os.clock() * 18 + i
+				local fade = math.max(1 - x * 6, math.clamp((x - 0.86) / 0.14, 0, 1))
+				local cframe = CFrame.lookAt(p, p + c.dir) * CFrame.new(0, math.abs(math.sin(gallop)) * 0.9, 0) * CFrame.Angles(math.sin(gallop) * 0.16, 0, 0)
+				wolf.Set(cframe, 1.1, fade)
+				for j, leg in legs do
+					local front = j <= 2
+					leg.Set(cframe * CFrame.new(if j % 2 == 0 then 0.5 else -0.5, 1.7, if front then -1.1 else 1.2) * CFrame.Angles(math.sin(gallop + (if front then 0 else 2)) * 0.9, 0, 0), 1.1, fade)
+				end
+			end, function()
+				wolf.Destroy()
+				for _, leg in legs do
+					leg.Destroy()
+				end
+			end)
+			task.wait(seconds * 0.8)
+			local p = c.enemy()
+			slash(CFrame.lookAt(p, p + c.dir) * CFrame.Angles(0, 0, if i % 2 == 0 then 0.8 else -0.8) * CFrame.new(0, 0, 3.4), t, 4.6, 0.3)
+			burst(p, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.3, 0.6 }, speed = { 12, 34 }, count = 18, stretch = 2.5, bright = 4 })
+			shake(p, 0.5)
+		end)
+	end
+end
+
+----------------------------------------------------------------- called by the Client script
+
+Effects.Recipes = R
+
+function R.Fire_Explosion(c)
+	local t = THEMES.fire
+	gather(c.hands, t, 1.8, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	local smoke = { stones = THEMES.stone, smoke = rgb(70, 58, 52) }
+	boom(c.feet + c.dir * 3 + UP * 0.5, t, 6, smoke)
+	-- fire runs over the ground to the enemy, every step is bigger
+	local from, to = c.feet + c.dir * 3, c.ground
+	for i = 1, 3 do
+		local p = groundAt(from:Lerp(to, i / 4) + UP * 3)
+		boom(p + UP, t, 5 + i * 1.6, smoke)
+		local jet = newPart(Vector3.new(2.4, 0.4, 2.4), CFrame.new(p), t.mid, neon, 1, 1.6)
+		particles(jet, { theme = t, pic = "fire", size = { 3.4, 2.4, 0 }, alpha = { 0.1, 0.35, 1 }, life = { 0.25, 0.45 }, speed = { 24, 38 }, spread = 9, rate = 90 })
+		task.delay(0.3, stop, jet, 0.8)
+		task.wait(c.power.Travel / 3 + 0.06)
+	end
+	local p = groundAt(c.enemy())
+	boom(p + UP * 2, t, 16, { stones = THEMES.stone, smoke = rgb(70, 58, 52), shake = 1.9 })
+	local tower = newPart(Vector3.new(7, 0.4, 7), CFrame.new(p), t.mid, neon, 1, c.length + 2.6)
+	light(tower, t.mid, 55, 7)
+	particles(tower, { theme = t, pic = "fire", size = { 5.5, 4.5, 0 }, alpha = { 0.05, 0.3, 1 }, life = { 0.4, 0.75 }, speed = { 34, 54 }, spread = 7, rate = 150 })
+	particles(tower, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.6, 1.3 }, speed = { 26, 58 }, spread = 26, rate = 90, bright = 5 })
+	for i = 0, 2 do
+		task.delay(i * 0.08, ring, p, t, 2, 13 + i * 6, 0.6, 1.1)
+	end
+	task.wait(c.length + 0.15)
+	stop(tower, 1.2)
+end
+
+function R.Ice_Ground_Freeze(c)
+	local t = THEMES.ice
+	gather(c.hands, t, 1.5, c.power.Wait, c.feet)
+	task.wait(c.power.Wait)
+	local seconds = c.power.Freeze
+	boom(c.feet + c.dir * 2 + UP * 0.4, t, 5, { smoke = rgb(190, 220, 240) })
+	-- a sheet of ice grows over the ground, in 3 rings of plates
+	local middle = groundAt(c.enemy())
+	ring(middle, t, 1, c.power.Radius, 0.7, 1.2)
+	for layer = 0, 3 do
+		local n = if layer == 0 then 1 else layer * 6
+		for i = 1, n do
+			local a = i / n * math.pi * 2 + layer * 0.4
+			local r = layer * c.power.Radius * 0.27
+			local p = groundAt(middle + Vector3.new(math.cos(a) * r, 4, math.sin(a) * r))
+			local size = c.power.Radius * rand(0.27, 0.33)
+			local plate = newPart(Vector3.new(0.2, 0.12, 0.2), CFrame.new(p + UP * (0.05 + rand(0, 0.03))) * CFrame.Angles(0, rand(0, 6), 0), t.hot:Lerp(t.mid, rand(0.3, 0.9)), glass, 0.3, seconds + 2)
+			task.delay(layer * 0.09, function()
+				tween(plate, 0.3, { Size = Vector3.new(size, 0.12, size) }, Enum.EasingStyle.Back)
+				task.wait(seconds)
+				tween(plate, 0.6, { Transparency = 1 })
+			end)
+		end
+		task.delay(layer * 0.09, spikes, middle, t, 4 + layer * 3, 2.6, glass, 3 + layer * c.power.Radius * 0.25, seconds, 0.12)
+	end
+	local cold = newPart(Vector3.new(c.power.Radius * 1.5, 1, c.power.Radius * 1.5), CFrame.new(middle + UP), t.mid, neon, 1, seconds + 2)
+	light(cold, t.mid, 45, 3)
+	particles(cold, { color = ColorSequence.new(rgb(224, 240, 255)), pic = "smoke", size = { 4, 7, 9 }, alpha = { 1, 0.75, 1 }, life = { 1, 1.8 }, speed = { 1, 4 }, spread = 60, rate = 26, glow = 0.3, bright = 1.4 })
+	particles(cold, { theme = t, pic = "shine", size = { 0.3, 0.5, 0 }, alpha = { 0, 0.2, 1 }, life = { 0.8, 1.6 }, speed = { 2, 7 }, spread = 40, rate = 50 })
+	task.wait(c.power.Travel)
+	local p = c.enemy()
+	spikes(groundAt(p), t, 9, 6, glass, 4, seconds, 0.1)
+	burst(p, { theme = t, pic = "spark", size = { 0.5, 0 }, life = { 0.4, 0.9 }, speed = { 14, 34 }, count = 40, bright = 4 })
+	shake(p, 1.1)
+	task.wait(seconds - 0.3)
+	stop(cold, 1.4)
+end
+
+-- makes one character invisible for a moment (only on the screen, nothing is changed in the game)
+local function vanish(model, seconds)
+	local list = {}
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			table.insert(list, item)
+		end
+	end
+	animate(seconds, function(x)
+		local hidden = math.clamp(math.min(x, 1 - x) * 6, 0, 1)
+		for _, item in list do
+			item.LocalTransparencyModifier = hidden
+		end
+	end, function()
+		for _, item in list do
+			item.LocalTransparencyModifier = 0
+		end
+	end)
+end
+
+function R.Shadow_Teleport(c)
+	local t = THEMES.dark
+	local function shadow(position, seconds)
+		local pool = newPart(Vector3.new(0.1, 0.1, 0.1), CFrame.new(position + UP * 0.08) * CFrame.Angles(0, 0, math.pi / 2), rgb(14, 6, 26), Enum.Material.SmoothPlastic, 0.1, seconds + 1)
+		pool.Shape = Enum.PartType.Cylinder
+		tween(pool, 0.22, { Size = Vector3.new(0.12, 7, 7) }, Enum.EasingStyle.Back)
+		task.delay(seconds, tween, pool, 0.3, { Size = Vector3.new(0.12, 0.2, 0.2), Transparency = 1 })
+		ring(position, t, 1, 4.6, 0.5, 0.5)
+		local veil = newPart(Vector3.new(4, 0.4, 4), CFrame.new(position), t.mid, neon, 1, seconds + 2)
+		light(veil, t.mid, 22, 4)
+		particles(veil, { color = ColorSequence.new(rgb(30, 12, 50), rgb(8, 4, 16)), pic = "smoke", size = { 2.4, 3.4, 1 }, alpha = { 0.4, 0.2, 1 }, life = { 0.35, 0.6 }, speed = { 8, 16 }, spread = 10, rate = 80, glow = 0, bright = 1 })
+		particles(veil, { theme = t, pic = "spark", size = { 0.35, 0 }, life = { 0.3, 0.7 }, speed = { 10, 22 }, spread = 24, rate = 60, bright = 4 })
+		task.delay(seconds * 0.7, stop, veil, 0.9)
+	end
+	shadow(c.feet, c.power.Wait + 0.3)
+	task.wait(c.power.Wait * 0.7)
+	local hide = c.power.Wait * 0.3 + c.power.Travel * 0.8
+	vanish(c.model, hide)
+	task.wait(c.power.Wait * 0.3)
+	-- the shadow runs over the ground
+	local from, to = c.feet, groundAt(c.mid + c.dir * 5)
+	local runner = newPart(Vector3.new(2.6, 0.12, 2.6), CFrame.new(from), rgb(14, 6, 26), neon, 0.2, 1.6)
+	particles(runner, { theme = t, size = { 2, 1, 0 }, alpha = { 0.3, 0.6, 1 }, life = { 0.25, 0.5 }, speed = { 1, 4 }, rate = 110 })
+	animate(c.power.Travel * 0.75, function(x)
+		runner.CFrame = CFrame.new(groundAt(from:Lerp(to, x) + UP * 3) + UP * 0.1)
+	end, function()
+		runner.Transparency = 1
+		stop(runner, 0.6)
+	end)
+	task.wait(c.power.Travel * 0.75)
+	dash(c, true)
+	shadow(groundAt(c.root.Position), c.length + 0.4)
+	task.wait(c.power.Travel * 0.25)
+	for i = 1, c.power.Hits do
+		local p = c.enemy()
+		slash(CFrame.lookAt(p, p - c.dir) * CFrame.Angles(0, 0, if i % 2 == 0 then -0.9 else 0.9) * CFrame.new(0, 0, 3.4), t, 5 + i * 0.7, 0.28)
+		flash(p, t, 4 + i, 0.2)
+		burst(p, { theme = t, pic = "spark", size = { 0.6, 0 }, life = { 0.3, 0.6 }, speed = { 16, 42 }, count = 26, stretch = 2.5, bright = 4 })
+		shake(p, 0.5 + i * 0.2)
+		if i == c.power.Hits then
+			boom(p, t, 8, { smoke = rgb(20, 10, 34) })
+		end
+		task.wait(c.power.Gap)
+	end
+end
+
+function R.Ultimate_Awakening(c)
+	local t = THEMES.gold
+	local wait, seconds = c.power.Wait, c.power.Boost
+	local up = 0 -- how high the hero flies
+	circle(c.feet, t, 7.5, wait + 2.4)
+	circle(c.feet + UP * 0.1, t, 4.6, wait + 2.2)
+	gather(function()
+		return c.root.Position
+	end, t, 3.4, wait)
+	-- stones rise from the ground
+	for i = 1, 16 do
+		local a, r, s = rand(0, 6.28), rand(4, 10), rand(0.5, 1.3)
+		local p = c.feet + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local rock = newPart(Vector3.new(s, s * 0.8, s * 1.1), CFrame.new(p - UP), THEMES.stone.mid, slate, 0, wait + 3.2)
+		local high, spin = rand(3, 9), randomUnit() * 2
+		task.delay(rand(0, 0.5), function()
+			animate(wait + 1.6, function(x)
+				local now = os.clock()
+				rock.CFrame = CFrame.new(p + UP * (high * math.min(1, x * 1.6))) * CFrame.Angles(now * spin.X, now * spin.Y, now * spin.Z)
+			end, function()
+				tween(rock, 0.35, { CFrame = CFrame.new(p - UP) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end)
+		end)
+	end
+	-- the hero flies up, stays in the air and lands softly (your own character only)
+	local player = Players.LocalPlayer
+	if player and player.Character == c.model then
+		local begin = c.root.CFrame
+		rayParams.FilterDescendantsInstances = { c.model, home() }
+		local roof = workspace:Raycast(begin.Position, UP * 10, rayParams)
+		local height = if roof then math.clamp(roof.Distance - 4, 0, 4.5) else 4.5
+		animate(wait + 1.9, function(x)
+			if c.root.Parent then
+				local now = x * (wait + 1.9)
+				local rise = math.clamp((now - 0.4) / (wait - 0.4), 0, 1)
+				local fall = math.clamp((wait + 1.9 - now) / 0.45, 0, 1)
+				up = height * rise * rise * (3 - 2 * rise) * (1 - (1 - fall) ^ 2)
+				c.root.CFrame = begin + UP * up
+				c.root.AssemblyLinearVelocity = Vector3.zero
+			end
+		end)
+	end
+	for i = 1, 4 do
+		shake(c.feet, 0.2 + i * 0.08)
+		ring(c.feet, t, 9, 1.5, wait / 4, 0.4)
+		task.wait(wait / 4)
+	end
+	-- now
+	local p = c.root.Position
+	boom(p, t, 15, { smoke = false, stones = THEMES.stone, shake = 2 })
+	dome(p, t, 48, 0.8)
+	outline(c.model, t.mid, seconds, 0.7)
+	for i = 0, 2 do
+		task.delay(i * 0.1, ring, c.feet, t, 2, 22 + i * 7, 0.8, 1.4)
+	end
+	local pillar = newPart(Vector3.new(90, 5, 5), CFrame.new(c.feet + UP * 45) * CFrame.Angles(0, 0, math.pi / 2), t.hot, neon, 0.25, 1.4)
+	pillar.Shape = Enum.PartType.Cylinder
+	tween(pillar, 0.9, { Size = Vector3.new(90, 0.2, 0.2), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local base = newPart(Vector3.new(4, 0.4, 4), CFrame.new(c.feet), t.mid, neon, 1, seconds + 2)
+	light(base, t.mid, 34, 5)
+	particles(base, { theme = t, pic = "fire", size = { 3, 2.4, 0 }, alpha = { 0.55, 0.65, 1 }, life = { 0.4, 0.8 }, speed = { 12, 22 }, spread = 8, rate = 60 })
+	particles(base, { theme = t, pic = "spark", size = { 0.35, 0 }, life = { 0.6, 1.2 }, speed = { 12, 28 }, spread = 24, rate = 45, bright = 5 })
+	-- two bands of light turn around the hero as long as the power is there
+	local bands = {}
+	for i = 1, 24 do
+		bands[i] = newPart(Vector3.new(0.12, 0.12, 0.8), CFrame.new(p), t.hot, neon, 0.1, seconds + 1)
+	end
+	animate(seconds, function(x)
+		if not c.root.Parent then
+			return
+		end
+		local q, now = c.root.Position, os.clock()
+		base.CFrame = CFrame.new(q - UP * 2.6)
+		for i, part in bands do
+			local side = if i > 12 then -1 else 1
+			local a = now * 4.2 * side + (i % 12) * 0.17
+			local at = Vector3.new(math.cos(a) * 3.1, math.sin(a + side) * 1.2, math.sin(a) * 3.1)
+			part.CFrame = CFrame.lookAt(q + at, q) * CFrame.Angles(0, math.pi / 2, 0)
+			part.Transparency = math.clamp((x - 0.93) / 0.07, 0.1, 1)
+		end
+	end, function()
+		stop(base, 1)
+		for _, part in bands do
+			part:Destroy()
+		end
+	end)
+	for i = 1, math.floor(seconds / 0.6) do
+		if not c.root.Parent then
+			break
+		end
+		local q = c.root.Position
+		if up < 0.5 then
+			ring(groundAt(q), t, 1, 6, 0.5, 0.3)
+		end
+		bolt(q + randomUnit() * 2, q + randomUnit() * 6, t, 0.12, 0.2, 0.2)
+		task.wait(0.6)
+	end
+end
+
+function Effects.Cast(model, name, aim, target)
+	local power = Powers.ByName[name]
+	local recipe = R[name]
+	if not power or not recipe or not model or not model.Parent then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - aim).Magnitude > 450 then
+		return -- too far away to see
+	end
+	local c = makeContext(model, power, aim, target)
+	if not c then
+		return
+	end
+	-- turn to the enemy
+	local player = Players.LocalPlayer
+	if player and player.Character == model and power.Range > 0 then
+		local p = c.root.Position
+		c.root.CFrame = CFrame.lookAt(p, p + c.dir)
+	end
+	pose(model, power.Pose, power.Wait)
+	task.delay(power.Wait * 0.9, sound, c.root.Position, power.Group)
+	task.spawn(recipe, c)
+end
+
+local NUMBER_COLORS = { Heal = rgb(110, 240, 110), Shield = rgb(120, 190, 255), Burn = rgb(255, 140, 40), Poison = rgb(150, 230, 60), Bleed = rgb(255, 60, 70) }
+
+-- a number flies up, and the character shines for a moment
+function Effects.Hit(model, amount, kind)
+	local root = model and model.Parent and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart)
+	if not root then
+		return
+	end
+	if kind == "Frozen" then
+		outline(model, rgb(150, 226, 255), amount, 0.25)
+		return
+	end
+	local color = NUMBER_COLORS[kind] or Powers.Groups[kind] or rgb(255, 255, 255)
+	outline(model, color, 0.1, 0.45)
+	local point = newPoint(root.Position + Vector3.new(rand(-1.5, 1.5), 3, rand(-1.5, 1.5)), 1.2)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(5, 2)
+	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	gui.MaxDistance = 200
+	gui.Adornee = point
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.Text = if kind == "Shield" then "Blocked!" elseif kind == "Heal" then "+" .. amount else tostring(amount)
+	label.TextColor3 = color:Lerp(rgb(255, 255, 255), 0.35)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Color = rgb(30, 20, 40)
+	stroke.Parent = label
+	label.Parent = gui
+	gui.Parent = point
+	tween(point, 0.9, { CFrame = point.CFrame + UP * 4 }, Enum.EasingStyle.Quart)
+	task.delay(0.55, function()
+		if label.Parent then
+			tween(label, 0.35, { TextTransparency = 1 })
+			tween(stroke, 0.35, { Transparency = 1 })
+		end
+	end)
+end
+
+return Effects
+]]></ProtectedString></Properties></Item>
+<Item class="Script" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[-- Server: checks every attack, does the damage and tells all players to show the effect
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local pack = script.Parent
+local Powers = require(pack:WaitForChild("Powers"))
+
+local remote = pack:FindFirstChild("PowerEvent")
+if not remote then
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "PowerEvent"
+	remote.Parent = pack
+end
+
+local lastUse = {} -- [player][power name] = time
+local moving = {} -- [humanoid] = { speed, jump power, jump height, stop, slow }
+
+local function rootOf(model)
+	return model and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart)
+end
+
+local function livingHumanoid(model)
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then
+		return humanoid
+	end
+	return nil
+end
+
+-- may this attacker hurt this model?
+local function isEnemy(attacker, model)
+	if model == attacker or not livingHumanoid(model) or not rootOf(model) then
+		return false
+	end
+	local other = Players:GetPlayerFromCharacter(model)
+	if not other then
+		return true
+	end
+	local player = Players:GetPlayerFromCharacter(attacker)
+	if not player then
+		return true -- a monster with powers may hurt every player
+	end
+	if not Powers.HurtPlayers then
+		return false
+	end
+	return player.Neutral or other.Neutral or player.Team ~= other.Team
+end
+
+-- every character inside a ball
+local function charactersNear(position, radius)
+	local found = {}
+	local params = OverlapParams.new()
+	params.MaxParts = 400
+	for _, part in workspace:GetPartBoundsInRadius(position, radius, params) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		while model and not model:FindFirstChildOfClass("Humanoid") do
+			model = model:FindFirstAncestorOfClass("Model")
+		end
+		if model and livingHumanoid(model) then
+			found[model] = true
+		end
+	end
+	return found
+end
+
+-- slow and stop: the old speed comes back when the time is over
+local function updateSpeed(humanoid)
+	local state = moving[humanoid]
+	if not state then
+		return
+	end
+	local now = os.clock()
+	local factor = 1
+	if now < state.stop then
+		factor = 0
+	elseif now < state.slow then
+		factor = 0.45
+	end
+	if now < state.boost then
+		factor *= 1.6
+	end
+	humanoid.WalkSpeed = state.speed * factor
+	humanoid.JumpPower = if factor == 0 then 0 else state.power
+	humanoid.JumpHeight = if factor == 0 then 0 else state.height
+	if now >= state.stop and now >= state.slow and now >= state.boost then
+		moving[humanoid] = nil
+	end
+end
+
+local function changeSpeed(humanoid, kind, seconds)
+	local state = moving[humanoid]
+	if not state then
+		state = { speed = humanoid.WalkSpeed, power = humanoid.JumpPower, height = humanoid.JumpHeight, stop = 0, slow = 0, boost = 0 }
+		moving[humanoid] = state
+	end
+	state[kind] = math.max(state[kind], os.clock() + seconds)
+	updateSpeed(humanoid)
+	task.delay(seconds + 0.05, function()
+		if humanoid.Parent then
+			updateSpeed(humanoid)
+		else
+			moving[humanoid] = nil
+		end
+	end)
+end
+
+-- gives a character a push. Players move their own body, so the push is sent to them
+local function push(model, velocity)
+	local root = rootOf(model)
+	if not root or root.Anchored then
+		return
+	end
+	local player = Players:GetPlayerFromCharacter(model)
+	if player then
+		remote:FireClient(player, "Push", velocity)
+	else
+		root.AssemblyLinearVelocity = velocity
+	end
+end
+
+local function hurt(attacker, model, amount, kind)
+	local humanoid = livingHumanoid(model)
+	if not humanoid or amount <= 0 then
+		return
+	end
+	local shield = model:GetAttribute("PowerShield")
+	if shield and shield > workspace:GetServerTimeNow() then
+		remote:FireAllClients("Hit", model, 0, "Shield")
+		return
+	end
+	local boost = attacker:GetAttribute("PowerBoost")
+	if boost and boost > workspace:GetServerTimeNow() then
+		amount *= 1.5
+	end
+	local before = humanoid.Health
+	humanoid:TakeDamage(amount)
+	if humanoid.Health < before then
+		remote:FireAllClients("Hit", model, math.floor(before - humanoid.Health + 0.5), kind)
+	end
+end
+
+local function hurtOverTime(attacker, model, seconds, damage, kind)
+	task.spawn(function()
+		for _ = 1, math.floor(seconds) do
+			task.wait(1)
+			hurt(attacker, model, damage, kind)
+		end
+	end)
+end
+
+-- one hit of a power around a point
+local function hit(attacker, power, center, first)
+	local origin = rootOf(attacker)
+	for model in charactersNear(center, power.Radius) do
+		if isEnemy(attacker, model) then
+			local humanoid = livingHumanoid(model)
+			local root = rootOf(model)
+			hurt(attacker, model, power.Damage, power.Group)
+			local shield = model:GetAttribute("PowerShield")
+			if not (shield and shield > workspace:GetServerTimeNow()) then
+				local away = root.Position - (if origin then origin.Position else center)
+				away = Vector3.new(away.X, 0, away.Z)
+				away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)
+				if power.Pull then
+					local inside = center - root.Position
+					push(model, (if inside.Magnitude > 2 then inside.Unit * power.Pull else Vector3.zero) + Vector3.new(0, power.Up or 6, 0))
+				elseif power.Push or power.Up then
+					push(model, away * (power.Push or 4) + Vector3.new(0, power.Up or (power.Push or 0) * 0.35, 0))
+				end
+				if first then
+					if power.Slow then
+						changeSpeed(humanoid, "slow", power.Slow)
+					end
+					if power.Stun or power.Freeze then
+						changeSpeed(humanoid, "stop", power.Stun or power.Freeze)
+					end
+					if power.Freeze then
+						remote:FireAllClients("Hit", model, power.Freeze, "Frozen")
+					end
+					for _, name in { "Burn", "Poison", "Bleed" } do
+						if power[name] then
+							hurtOverTime(attacker, model, power[name], 3, name)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function heal(attacker, power)
+	local root = rootOf(attacker)
+	local player = Players:GetPlayerFromCharacter(attacker)
+	if not root then
+		return
+	end
+	for model in charactersNear(root.Position, power.Radius) do
+		local other = Players:GetPlayerFromCharacter(model)
+		local friend = model == attacker or (player and other and not player.Neutral and player.Team == other.Team)
+		if friend then
+			local humanoid = livingHumanoid(model)
+			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + power.Heal)
+			remote:FireAllClients("Hit", model, power.Heal, "Heal")
+		end
+	end
+end
+
+-- the closest enemy to the point that the player looks at
+local function findTarget(attacker, aim)
+	local best, distance = nil, 9
+	for model in charactersNear(aim, 9) do
+		if isEnemy(attacker, model) then
+			local d = (rootOf(model).Position - aim).Magnitude
+			if d < distance + 4 then
+				best, distance = model, d
+			end
+		end
+	end
+	return best
+end
+
+-- start a power. Monsters can use this too:  _G.UsePower(monsterModel, "Fire_Ball", Vector3)
+local function usePower(attacker, power, aim)
+	local humanoid = livingHumanoid(attacker)
+	local root = rootOf(attacker)
+	if not humanoid or not root then
+		return false
+	end
+	local start = root.Position
+	local offset = aim - start
+	if power.Range == 0 then
+		aim = start
+	elseif offset.Magnitude > power.Range then
+		aim = start + offset.Unit * power.Range
+	end
+	local target = if power.Range > 0 then findTarget(attacker, aim) else nil
+	remote:FireAllClients("Cast", attacker, power.Name, aim, target)
+	if power.Shield then
+		attacker:SetAttribute("PowerShield", workspace:GetServerTimeNow() + power.Wait + power.Shield)
+	end
+	if power.Boost then
+		attacker:SetAttribute("PowerBoost", workspace:GetServerTimeNow() + power.Wait + power.Boost)
+		changeSpeed(humanoid, "boost", power.Wait + power.Boost)
+	end
+	if power.Damage <= 0 and not power.Heal then
+		return true
+	end
+	task.delay(power.Wait + power.Travel, function()
+		for i = 1, power.Hits do
+			if not livingHumanoid(attacker) then
+				return
+			end
+			if power.Heal then
+				heal(attacker, power)
+			else
+				local targetRoot = if target and target.Parent then rootOf(target) else nil
+				local center = aim
+				if targetRoot and (targetRoot.Position - aim).Magnitude < power.Radius + 12 then
+					center = targetRoot.Position
+				end
+				hit(attacker, power, center, i == 1)
+			end
+			if i < power.Hits then
+				task.wait(power.Gap)
+			end
+		end
+	end)
+	return true
+end
+
+remote.OnServerEvent:Connect(function(player, name, aim)
+	-- never trust what a player sends: check everything
+	if type(name) ~= "string" or typeof(aim) ~= "Vector3" or aim ~= aim or aim.Magnitude > 1e5 then
+		return
+	end
+	local power = Powers.ByName[name]
+	local character = player.Character
+	if not power or not character or not livingHumanoid(character) then
+		return
+	end
+	local uses = lastUse[player]
+	if not uses then
+		uses = {}
+		lastUse[player] = uses
+	end
+	local now = os.clock()
+	if now - (uses[name] or -1e9) < power.Cooldown - 0.15 or now - (uses.any or -1e9) < 0.3 then
+		return
+	end
+	if usePower(character, power, aim) then
+		uses[name] = now
+		uses.any = now
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	lastUse[player] = nil
+end)
+
+_G.UsePower = function(model, name, aim)
+	local power = Powers.ByName[name]
+	return power ~= nil and usePower(model, power, aim)
+end
+
+if RunService:IsStudio() then
+	print("Power Pack is ready:", #Powers.List, "powers")
+end
+]]></ProtectedString><token name="RunContext">1</token><bool name="Disabled">false</bool></Properties></Item>
+<Item class="Script" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[-- Client: the buttons, the keys and the aiming. It also shows the effects of all players
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local pack = script.Parent
+local Powers = require(pack:WaitForChild("Powers"))
+local Effects = require(pack:WaitForChild("Effects"))
+local remote = pack:WaitForChild("PowerEvent")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- the pack must run only once
+if playerGui:FindFirstChild("PowerGui") then
+	return
+end
+
+local KEYS = { Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V, Enum.KeyCode.F, Enum.KeyCode.G }
+local slots = {} -- { power, button, title, shade, ready }
+local chosen = 1 -- the slot that gets the next power from the list
+local readyAt = {} -- [power name] = time
+
+----------------------------------------------------------------- aiming
+
+local function findEnemyAhead(root, range)
+	local best, score = nil, math.huge
+	for _, model in workspace:GetDescendants() do
+		if model:IsA("Humanoid") and model.Health > 0 and model.Parent ~= player.Character then
+			local other = model.Parent and model.Parent:FindFirstChild("HumanoidRootPart")
+			if other then
+				local offset = other.Position - root.Position
+				local distance = offset.Magnitude
+				if distance < range and distance > 0.1 then
+					local s = distance * (1.6 - offset.Unit:Dot(root.CFrame.LookVector))
+					if s < score then
+						best, score = other, s
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function getAim(power)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	if power.Range == 0 then
+		return root.Position
+	end
+	local camera = workspace.CurrentCamera
+	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled and camera then
+		-- computer: to the mouse
+		local mouse = UserInputService:GetMouseLocation()
+		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { character, Effects.Home() }
+		local result = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
+		return if result then result.Position else ray.Origin + ray.Direction * 120
+	end
+	-- phone and gamepad: to the closest enemy in front of you
+	local enemy = findEnemyAhead(root, power.Range)
+	return if enemy then enemy.Position else root.Position + root.CFrame.LookVector * math.min(40, power.Range * 0.6)
+end
+
+local function use(index)
+	local slot = slots[index]
+	if not slot or not slot.power then
+		return
+	end
+	local power = slot.power
+	local now = os.clock()
+	if now < (readyAt[power.Name] or 0) then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	local aim = getAim(power)
+	if not aim then
+		return
+	end
+	readyAt[power.Name] = now + power.Cooldown
+	remote:FireServer(power.Name, aim)
+	slot.button.Size = UDim2.fromOffset(62, 62)
+	TweenService:Create(slot.button, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(74, 74) }):Play()
+end
+
+----------------------------------------------------------------- buttons
+
+local function make(class, parent, properties)
+	local object = Instance.new(class)
+	for key, value in properties do
+		object[key] = value
+	end
+	object.Parent = parent
+	return object
+end
+
+local function round(parent, size)
+	make("UICorner", parent, { CornerRadius = UDim.new(0, size) })
+end
+
+local function paint(button, color)
+	button.BackgroundColor3 = Color3.new(1, 1, 1)
+	local gradient = button:FindFirstChildOfClass("UIGradient") or make("UIGradient", button, { Rotation = 90 })
+	gradient.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.18), color:Lerp(Color3.new(0, 0, 0), 0.42))
+end
+
+local gui = make("ScreenGui", playerGui, { Name = "PowerGui", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+local bar = make("Frame", gui, {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -84),
+	Size = UDim2.fromOffset(6 * 82 + 82, 78),
+	BackgroundTransparency = 1,
+})
+make("UIListLayout", bar, {
+	FillDirection = Enum.FillDirection.Horizontal,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Padding = UDim.new(0, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+})
+-- smaller on phones
+local scale = make("UIScale", bar, { Scale = 1 })
+local function fit()
+	local camera = workspace.CurrentCamera
+	if camera then
+		scale.Scale = math.clamp(math.min(camera.ViewportSize.X / 1000, camera.ViewportSize.Y / 620), 0.55, 1.15)
+	end
+end
+fit()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+end
+
+local function setSlot(index, power)
+	local slot = slots[index]
+	slot.power = power
+	slot.title.Text = power.Title
+	paint(slot.button, Powers.Groups[power.Group] or Color3.new(0.5, 0.5, 0.5))
+end
+
+local function choose(index)
+	chosen = index
+	for i, slot in slots do
+		slot.stroke.Color = if i == index then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(24, 22, 40)
+	end
+end
+
+for i = 1, 6 do
+	local button = make("TextButton", bar, { Name = "Slot" .. i, LayoutOrder = i, Size = UDim2.fromOffset(74, 74), Text = "", AutoButtonColor = false })
+	round(button, 16)
+	local stroke = make("UIStroke", button, { Thickness = 3, Color = Color3.fromRGB(24, 22, 40), ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	local title = make("TextLabel", button, {
+		Size = UDim2.new(1, -8, 0, 40),
+		Position = UDim2.fromOffset(4, 26),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextScaled = true,
+		TextWrapped = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		Text = "",
+	})
+	make("UITextSizeConstraint", title, { MaxTextSize = 17 })
+	make("UIStroke", title, { Thickness = 2, Color = Color3.fromRGB(24, 22, 40) })
+	make("TextLabel", button, {
+		Size = UDim2.fromOffset(22, 22),
+		Position = UDim2.fromOffset(5, 4),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 17,
+		TextColor3 = Color3.new(1, 1, 1),
+		Text = KEYS[i].Name,
+	})
+	-- the dark part goes down while the power gets ready
+	local shade = make("Frame", button, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 3 })
+	round(shade, 16)
+	local seconds = make("TextLabel", button, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextSize = 26, TextColor3 = Color3.new(1, 1, 1), Text = "", ZIndex = 4 })
+	slots[i] = { button = button, title = title, shade = shade, seconds = seconds, stroke = stroke }
+	setSlot(i, Powers.ByName[Powers.Start[i]] or Powers.List[i])
+	button.Activated:Connect(function()
+		use(i)
+	end)
+	ContextActionService:BindAction("Power" .. i, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			use(i)
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, KEYS[i])
+end
+
+----------------------------------------------------------------- the list with all powers
+
+local open = make("TextButton", bar, { Name = "Open", LayoutOrder = 9, Size = UDim2.fromOffset(74, 74), Font = Enum.Font.FredokaOne, TextSize = 18, TextColor3 = Color3.new(1, 1, 1), Text = "ALL\nPOWERS", AutoButtonColor = true, BackgroundColor3 = Color3.fromRGB(52, 48, 84) })
+round(open, 16)
+make("UIStroke", open, { Thickness = 3, Color = Color3.fromRGB(24, 22, 40), ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+
+local window = make("Frame", gui, { Name = "List", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.72, 0.62), BackgroundColor3 = Color3.fromRGB(34, 31, 58), BackgroundTransparency = 0.05 })
+round(window, 20)
+make("UIStroke", window, { Thickness = 4, Color = Color3.fromRGB(90, 82, 150) })
+local head = make("TextLabel", window, { Size = UDim2.new(1, -70, 0, 44), Position = UDim2.fromOffset(18, 6), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Text = "Tap a power to put it on button 1" })
+local close = make("TextButton", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromRGB(236, 70, 80), Font = Enum.Font.FredokaOne, TextSize = 24, TextColor3 = Color3.new(1, 1, 1), Text = "X" })
+round(close, 12)
+local scroll = make("ScrollingFrame", window, { Position = UDim2.fromOffset(12, 54), Size = UDim2.new(1, -24, 1, -66), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y })
+make("UIGridLayout", scroll, { CellSize = UDim2.fromOffset(148, 74), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
+make("UIPadding", scroll, { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 10) })
+
+local function showChosen()
+	head.Text = "Tap a power to put it on button " .. KEYS[chosen].Name
+end
+
+for i, power in Powers.List do
+	local button = make("TextButton", scroll, { Name = power.Name, LayoutOrder = i, Text = "", AutoButtonColor = true })
+	round(button, 14)
+	paint(button, Powers.Groups[power.Group] or Color3.new(0.5, 0.5, 0.5))
+	local title = make("TextLabel", button, { Position = UDim2.fromOffset(8, 5), Size = UDim2.new(1, -16, 0, 24), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.new(1, 1, 1), Text = power.Title })
+	make("UIStroke", title, { Thickness = 2, Color = Color3.fromRGB(24, 22, 40) })
+	make("TextLabel", button, { Position = UDim2.fromOffset(8, 30), Size = UDim2.new(1, -16, 0, 38), BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 12, TextWrapped = true, TextColor3 = Color3.new(1, 1, 1), Text = power.Text })
+	button.Activated:Connect(function()
+		setSlot(chosen, power)
+		choose(chosen % 6 + 1)
+		showChosen()
+	end)
+end
+
+open.Activated:Connect(function()
+	window.Visible = not window.Visible
+	choose(chosen)
+	showChosen()
+end)
+close.Activated:Connect(function()
+	window.Visible = false
+end)
+
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	for _, slot in slots do
+		local power = slot.power
+		local left = (readyAt[power.Name] or 0) - now
+		slot.shade.Size = UDim2.fromScale(1, math.clamp(left / power.Cooldown, 0, 1))
+		slot.seconds.Text = if left > 0 then tostring(math.ceil(left)) else ""
+	end
+end)
+
+----------------------------------------------------------------- messages from the server
+
+remote.OnClientEvent:Connect(function(kind, ...)
+	if kind == "Cast" then
+		Effects.Cast(...)
+	elseif kind == "Hit" then
+		Effects.Hit(...)
+	elseif kind == "Push" then
+		local velocity = ...
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.AssemblyLinearVelocity = velocity
+		end
+	end
+end)
+]]></ProtectedString><token name="RunContext">2</token><bool name="Disabled">false</bool></Properties></Item>
+</Item>
+</roblox>

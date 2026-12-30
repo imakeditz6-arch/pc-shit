@@ -1,0 +1,54 @@
+BOY FACES FOR ROBLOX  -  HOW TO USE
+===================================
+
+WHAT IS INSIDE
+  Faces_For_Studio/   one ready face per boy (.rbxm): 35 face pictures + the blink script
+  Images/             the pictures (PNG, 1024 x 1024, see-through background)
+      one folder per boy with his own eye colour, and
+      Every_Boy_Needs_These = mouths, brows, blush, tears (same for all boys)
+  Previews/           pictures and the blink video
+
+WHICH BOY HAS WHICH EYES (B01 to B15 = the 15 boy hairs)
+  B01 Fluffy Layers     Ice Blue          B09 White Streak      Royal Blue (Big Brother)
+  B02 Fluffy Flicks     Violet            B10 Curly Fluff       Copper
+  B03 Spiky Top         Red               B11 Wild Horns        Indigo
+  B04 Curtains          Gold              B12 Knit Headband     Silver
+  B05 Windswept         Emerald           B13 Fluffy Wolf       Lime
+  B06 Soft Wolf         Amber             B14 Hair Pins         Aqua
+  B07 Messy Fringe      Dark Brown        B15 Feather Fluff     Wine
+  B08 Ahoge Spikes      Teal
+  You can give any boy any eye colour: just use another folder and its face file.
+
+SETUP IN ROBLOX STUDIO
+  1. Open your game. It must be saved to Roblox one time (File > Save to Roblox).
+  2. Window > Asset Manager. Click the import button.
+  3. Import ALL pictures from Images/Every_Boy_Needs_These
+     and ALL pictures from the folder of your boy (for example Images/B05_Emerald).
+     DO NOT RENAME THE PICTURES. The face finds them by name.
+     Roblox checks new pictures first, so they can take some minutes to show.
+  4. In the Explorer open your boy and right click his "Head".
+     Choose the option to insert from a file, and pick
+     Faces_For_Studio/B05_Emerald_Face.rbxm
+     (Or drag the file into Studio, then drag everything from it into "Head".)
+  5. The face shows on the head. Press Play: he blinks by himself.
+
+  If there is another Decal named "face" in the Head, delete it.
+
+CHANGE THE FACE
+  Click "FaceControl" inside the Head. Look at the bottom of the Properties window (Attributes):
+    Eyes        Open, Happy, Angry, Sleepy, Heart, Star, Cry, Shock, LookLeft, LookRight, Closed
+    Mouth       Smile, Neutral, Cat, Small, Talk, Open, O, Shout, Grin, Smirk, Sad, Wobble
+    Brows       Normal, Sad, Angry, None      (Shock and Cry look best with Sad)
+    Extra       Blush, BigBlush, Tears, Sweat, Shadow     (two at once: Tears,Sweat)
+    AutoBlink   on / off
+    BlinkEvery  seconds between two blinks
+    Talking     on = the mouth moves like he is talking
+
+THE BLINK, PICTURE BY PICTURE (for a video editor, 30 pictures per second)
+  Open > Blink1 > Blink3 > Closed > Closed > Blink4 > Blink3 > Blink2 > Blink1 > Open
+  Layer order from bottom to top: Extra, Brows, Eyes, Mouth, Extra_Tears.
+
+GOOD TO KNOW
+  - The names start with BoyFace_, so they do not mix with the girl faces in the same game.
+  - The names only work in the game where you imported the pictures.
+  - The blink script was tested with a test program, not inside Roblox Studio itself.

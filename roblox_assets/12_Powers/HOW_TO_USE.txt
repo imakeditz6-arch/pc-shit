@@ -1,0 +1,23 @@
+46 POWERS PACK
+==============
+Fire, ice, lightning, wind, earth, shadow, light and more. The first 10 of your list:
+1 Fire_Ball  2 Fire_Explosion  3 Ice_Beam  4 Ice_Ground_Freeze  5 Lightning_Strike  6 Magic_Shield  7 Earthquake  8 Wind_Slash  9 Shadow_Teleport  10 Ultimate_Awakening
+
+FILES
+Powers_Roblox.zip ........ scripts, sounds, effect pictures, picture list (All_Powers.jpg)
+Powers_Videos_1/2.zip .... every power as a finished video with sound
+Powers_Black.zip ......... every power on black: in CapCut use Overlay > Blend > Screen, then the effect is on top of your own video
+
+PUT IT INTO YOUR GAME (R15 and R6)
+1. Roblox Studio: right-click ReplicatedStorage > Insert from File > PowerPack.rbxmx.
+2. Script "Server": RunContext must be "Server". Script "Client": RunContext "Client".
+3. Press Play. Keys Z X C V F G or the buttons on the screen. Choose other powers in the list on the screen.
+Names, damage and waiting times are in the script "Powers".
+
+SOUNDS
+The powers have no sound in Roblox until you upload the files from Sounds and put the ids in the script "Effects" (list Effects.Sounds).
+For monsters and story scenes (server script): _G.UsePower(model, "Fire_Ball", Vector3.new(x, y, z))
+
+HONEST NOTE
+Checked in Blender and in a test world that I made. Not checked in the real Roblox Studio. The videos are from Blender, so Roblox looks a bit simpler.
+If something looks wrong, send me a screenshot.
